@@ -79,7 +79,8 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 .rep-rank.top{color:var(--series-1)}
 .rep-detail{margin-bottom:var(--cds-gap-lg)}
 .rep-head{display:flex;gap:16px;align-items:center;margin-bottom:var(--cds-gap-lg);flex-wrap:wrap}
-.rep-head h2{margin:0;font-size:22px;font-family:var(--font-anthropic-serif);font-weight:900}
+:root .rep-head h2{margin:0;font-size:24px;font-family:var(--font-anthropic-serif);font-weight:900;color:var(--color-fg)}
+.rep-head > div{flex:1;min-width:0}
 .rep-head .rep-role{font-size:13px}
 .rep-head select{margin-left:auto}
 .rep-kpis .nr-card{background:var(--color-bg)}
@@ -96,6 +97,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 .rep-cell{display:flex;align-items:center;gap:8px}
 .rep-cell img{width:26px;height:26px;border-radius:50%;background:#FFE3D4}
 :root .nr-row .nr-sec{min-width:0}
+@media (max-width:640px){.rep-head select{flex-basis:100%;margin-left:0}.rep-photo.lg{width:64px;height:64px}:root .rep-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}:root .rep-kpis .nr-card{padding:12px}:root .rep-kpis .nr-big{font-size:22px}:root .rep-head h2{font-size:20px}}
 @media (max-width:640px){.user .uname{display:none}.appbar-in{gap:10px;flex-wrap:wrap;height:auto;padding-top:10px}.nav{order:3;flex-basis:100%;padding-bottom:8px}.brand small{display:none}}
 
 
