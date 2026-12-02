@@ -572,7 +572,7 @@ const avatarUrl = (name) => {
 };
 function photo(name, cls) {
   const img = document.createElement('img');
-  img.className = cls; img.alt = name; img.loading = 'lazy'; img.src = avatarUrl(name);
+  img.className = cls; img.alt = name; img.src = avatarUrl(name);
   img.onerror = () => {
     const ini = name.split(' ').map((w) => w[0]).join('');
     img.onerror = null;
