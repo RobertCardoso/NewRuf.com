@@ -4,19 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Rüf Production</title>
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--color-fg:#1f1e1d;--color-fg-muted:#6b6a68;--color-bg:#faf9f5;--color-panel:#ffffff;--color-border-line:#e4e2da;--color-ok:#2f7d4f;--color-warn:#a15c07;--color-bad:#b42318;
---series-1:#2563eb;--cds-chart-axis:#c9c6bc;--cds-text-secondary:#6b6a68;--cds-surface-popover:#ffffff;--cds-border:#e4e2da;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.12);
---font-anthropic-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--font-anthropic-serif:Georgia,"Times New Roman",serif;
+:root{--color-fg:#252525;--color-fg-muted:#6b6a68;--color-bg:#F6F6F4;--color-panel:#ffffff;--color-border-line:#e4e2da;--color-ok:#2E9E3F;--color-warn:#a15c07;--color-bad:#b42318;
+--series-1:#FC6F2C;--cds-chart-axis:#c9c6bc;--cds-text-secondary:#6b6a68;--cds-surface-popover:#ffffff;--cds-border:#e4e2da;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.12);
+--font-anthropic-sans:Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--font-anthropic-serif:Lato,-apple-system,sans-serif;
 --cds-font-size-caption:13px;--cds-font-size-body:16px;--cds-font-size-heading:18px;--cds-font-size-title:30px;--cds-font-weight-medium:500;
 --cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:16px;--cds-gap-lg:24px;--cds-pad-xs:6px;--cds-pad-sm:10px;--cds-pad-lg:18px;--cds-radius:10px}
-@media (prefers-color-scheme:dark){:root{--color-fg:#f0eee6;--color-fg-muted:#a8a69e;--color-bg:#1c1b19;--color-panel:#262522;--color-border-line:#3a3935;--color-ok:#5cb87f;--color-warn:#e0a24a;--color-bad:#f0756a;
---series-1:#60a5fa;--cds-chart-axis:#4a4944;--cds-text-secondary:#a8a69e;--cds-surface-popover:#2e2d2a;--cds-border:#3a3935}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans)}
 .wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
 .dash-select{font:inherit;font-size:14px;color:var(--color-fg);background-color:var(--color-panel);border:1px solid var(--color-border-line);border-radius:8px;padding:6px 10px}
 .dash-skeleton{}
+.appbar{position:sticky;top:0;z-index:10;background:var(--color-panel);border-bottom:1px solid var(--color-border-line)}
+.appbar-in{max-width:1100px;margin:0 auto;padding:0 16px;height:60px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;white-space:nowrap}
+.brand-mark{width:32px;height:32px;border-radius:8px;background:var(--series-1);display:grid;place-items:center;color:#fff}
+.brand small{display:block;font-weight:400;font-size:11px;color:var(--color-fg-muted);margin-top:-2px}
+.nav{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto}
+.nav a{padding:8px 12px;border-radius:8px;font-size:14px;color:var(--color-fg-muted);text-decoration:none;white-space:nowrap}
+.nav a.active{background:color-mix(in srgb,var(--series-1) 12%,transparent);color:var(--series-1);font-weight:600}
+.nav a.soon{opacity:.55;cursor:default}
+.user{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;white-space:nowrap}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--color-border-line);display:grid;place-items:center;font-weight:600;font-size:13px}
+.linkbtn{font:inherit;font-size:13px;background:none;border:1px solid var(--color-border-line);border-radius:8px;color:var(--color-fg);padding:6px 10px;cursor:pointer}
+.login{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.login-card{width:100%;max-width:380px;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:14px;padding:32px 28px;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.login-card .brand{justify-content:center;margin-bottom:6px;font-size:22px}
+.login-card .brand-mark{width:40px;height:40px}
+.login-sub{text-align:center;color:var(--color-fg-muted);font-size:14px;margin:0 0 24px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;font-size:13px;color:var(--color-fg-muted)}
+.field input{font:inherit;font-size:15px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:8px;padding:10px 12px}
+.field input:focus{outline:2px solid var(--series-1);outline-offset:-1px}
+.primary{width:100%;font:inherit;font-weight:600;font-size:15px;background:var(--series-1);color:#fff;border:0;border-radius:8px;padding:11px;cursor:pointer;margin-top:6px}
+.demo{margin:18px 0 0;text-align:center;font-size:12px;color:var(--color-warn)}
+
+.logo{height:34px;width:auto;display:block}
+.logo-lg{height:auto;width:100%;max-width:260px;margin:0 auto 4px}
+.appbar{border-bottom:3px solid var(--series-1)}
+.nav a.active{background:#FFF1EA;color:#D9561A}
+.primary{background:var(--series-1)}
+.primary:hover{background:#E85E1E}
+.login{background:linear-gradient(160deg,#2D2A26 0%,#2D2A26 45%,#F6F6F4 45%)}
+.nr h1{font-weight:900;letter-spacing:-.01em}
+.nr-big{font-weight:700}
+@media (max-width:640px){.user .uname{display:none}.appbar-in{gap:10px;flex-wrap:wrap;height:auto;padding-top:10px}.nav{order:3;flex-basis:100%;padding-bottom:8px}.brand small{display:none}}
+
 
 
 .nr{color:var(--color-fg);font-family:var(--font-anthropic-sans)}
@@ -52,9 +88,33 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 </style>
 </head>
 <body>
+<div class="login" id="login">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <div class="brand"><img class="logo logo-lg" src="https://newruf.com/wp-content/uploads/2025/02/White-BG.png" alt="New Rüf Roofing and Restoration"></div>
+    <p class="login-sub">Production dashboard</p>
+    <label class="field">Email<input type="email" id="email" placeholder="you@newruf.com"></label>
+    <label class="field">Password<input type="password" id="password" placeholder="••••••••"></label>
+    <button class="primary" type="submit">Sign in</button>
+    <p class="demo">Demo mode: any email and password will work.</p>
+  </form>
+</div>
+
+<div id="app" hidden>
+<header class="appbar">
+  <div class="appbar-in">
+    <div class="brand"><img class="logo" src="https://newruf.com/wp-content/uploads/2025/02/White-BG.png" alt="New Rüf"></div>
+    <nav class="nav" aria-label="Main">
+      <a href="#" class="active">Production</a>
+      <a class="soon" title="Coming soon">Sales reps</a>
+      <a class="soon" title="Coming soon">Canvassing</a>
+      <a class="soon" title="Coming soon">Settings</a>
+    </nav>
+    <div class="user"><span class="avatar" id="avatar">A</span><span class="uname" id="uname">Admin</span><button class="linkbtn" id="signout" type="button">Sign out</button></div>
+  </div>
+</header>
 <div class="wrap">
 <div class="nr">
-  <h1 id="title">New Rüf Production</h1>
+  <h1 id="title">Production overview</h1>
   <p class="nr-lead" id="summary">There are <b class="dash-skeleton" data-draw="k-nOpen" data-source="kpis" data-field="nOpen" data-row="0">—</b> open jobs worth <b class="dash-skeleton" data-draw="k-open" data-source="kpis" data-field="open" data-row="0">—</b>, and <b class="dash-skeleton" data-draw="k-due" data-source="kpis" data-field="due" data-row="0">—</b> is still to be collected overall.</p>
   <p class="nr-note" id="note">Sample data, only to show the layout. Not connected to Contractors Cloud or JobNimbus yet.</p>
 
@@ -149,6 +209,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
   </section>
 </div>
 </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 
@@ -176,6 +237,7 @@ const dash = (() => {
     draw: (name, fn) => { if (fn) draws[name] = fn; else if (draws[name]) run(name); },
     params: () => ({ ...params }),
     setParams: (p) => { params = { ...params, ...p }; runAll(); },
+    redraw: runAll,
     resetParams: () => { params = { market: '', job_type: '', paid_by: '' }; runAll(); },
   };
 })();
@@ -362,6 +424,31 @@ dash.draw('jobsTable', (tb) => {
   }
 });
 
+
+(function () {
+  const login = document.getElementById('login'), app = document.getElementById('app');
+  function show(user) {
+    login.hidden = true; app.hidden = false;
+    const name = (user || 'Admin').split('@')[0];
+    document.getElementById('uname').textContent = name;
+    document.getElementById('avatar').textContent = name.charAt(0).toUpperCase();
+    requestAnimationFrame(() => dash.redraw());
+  }
+  let saved = null;
+  try { saved = sessionStorage.getItem('nr-user'); } catch (e) {}
+  if (saved !== null) show(saved);
+  document.getElementById('loginForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const email = document.getElementById('email').value.trim() || 'Admin';
+    try { sessionStorage.setItem('nr-user', email); } catch (e) {}
+    show(email);
+  });
+  document.getElementById('signout').addEventListener('click', () => {
+    try { sessionStorage.removeItem('nr-user'); } catch (e) {}
+    app.hidden = true; login.hidden = false;
+    document.getElementById('password').value = '';
+  });
+})();
 </script>
 </body>
 </html>
