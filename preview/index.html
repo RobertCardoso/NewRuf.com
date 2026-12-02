@@ -260,7 +260,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 <section class="nr-tab" id="tab-reps" hidden>
   <h1>Sales reps</h1>
   <p class="nr-lead" data-draw="repLead">—</p>
-  <p class="nr-note">Sample reps and numbers, only to show the layout.</p>
+  <p class="nr-note">Sample reps and numbers, only to show the layout. Photos are AI-generated people who don't exist.</p>
 
   <div class="nr-filters">
     <label>Period
@@ -565,8 +565,11 @@ if (location.hash === '#reps') openTab('reps');
 
 // ---------- sales reps ----------
 const pct = d3.format('.0%');
-const avatarUrl = (name) => 'https://api.dicebear.com/9.x/avataaars/svg?seed=' + encodeURIComponent(name) +
-  '&backgroundColor=ffe3d4,ffd5c2,fde7da&backgroundType=solid&radius=50';
+const PHOTO_DIR = location.pathname.includes('/preview/') ? '../photos/' : 'photos/';
+const avatarUrl = (name) => {
+  const rep = DATA.reps.find((r) => r.name === name);
+  return PHOTO_DIR + 'rep-' + (rep ? rep.id : 'x') + '.jpg';
+};
 function photo(name, cls) {
   const img = document.createElement('img');
   img.className = cls; img.alt = name; img.loading = 'lazy'; img.src = avatarUrl(name);
