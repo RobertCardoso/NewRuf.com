@@ -20,6 +20,7 @@
 :root .nav a.active{background:rgba(252,111,44,.16);color:#FF8A50}
 :root .login{background:linear-gradient(160deg,#0F0E0D 0%,#0F0E0D 45%,#1A1917 45%)}
 :root .field input{background:#1A1917}
+:root .mix-bar span:last-child{background:#8A857C}
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -59,6 +60,44 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 .login{background:linear-gradient(160deg,#2D2A26 0%,#2D2A26 45%,#F6F6F4 45%)}
 .nr h1{font-weight:900;letter-spacing:-.01em}
 .nr-big{font-weight:700}
+
+.rep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--cds-gap-md);margin-bottom:var(--cds-gap-lg)}
+.rep-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:14px;align-items:center;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:14px 16px;position:relative;min-width:0}
+.rep-card:hover{border-color:var(--series-1)}
+.rep-card:focus-visible{outline:2px solid var(--series-1);outline-offset:2px}
+.rep-card.on{border-color:var(--series-1);box-shadow:0 0 0 1px var(--series-1) inset}
+.rep-photo{width:56px;height:56px;border-radius:50%;flex:none;object-fit:cover;background:#FFE3D4;border:2px solid #fff;box-shadow:0 0 0 2px var(--series-1)}
+.rep-photo.lg{width:84px;height:84px}
+.rep-info{min-width:0;flex:1}
+.rep-name{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rep-role{font-size:12px;color:var(--color-fg-muted)}
+.rep-stats{display:flex;gap:12px;margin-top:6px;font-size:12px;color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.rep-stats b{color:var(--color-fg);font-size:14px}
+.rep-bar{height:4px;border-radius:2px;background:var(--color-border-line);margin-top:8px;overflow:hidden}
+.rep-bar span{display:block;height:100%;background:var(--series-1)}
+.rep-rank{position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;color:var(--color-fg-muted)}
+.rep-rank.top{color:var(--series-1)}
+.rep-detail{margin-bottom:var(--cds-gap-lg)}
+.rep-head{display:flex;gap:16px;align-items:center;margin-bottom:var(--cds-gap-lg);flex-wrap:wrap}
+:root .rep-head h2{margin:0;font-size:24px;font-family:var(--font-anthropic-serif);font-weight:900;color:var(--color-fg)}
+.rep-head > div{flex:1;min-width:0}
+.rep-head .rep-role{font-size:13px}
+.rep-head select{margin-left:auto}
+.rep-kpis .nr-card{background:var(--color-bg)}
+.rep-mix{display:flex;flex-direction:column;gap:14px;padding-top:4px}
+.mix-row{font-size:13px}
+.mix-label{display:flex;justify-content:space-between;margin-bottom:5px;color:var(--color-fg-muted)}
+.mix-label b{color:var(--color-fg);font-variant-numeric:tabular-nums}
+.mix-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--color-border-line)}
+.mix-bar span:first-child{background:var(--series-1)}
+.mix-bar span:last-child{background:#2D2A26}
+.rep-table tbody tr{cursor:pointer}
+.rep-table tbody tr:hover td{background:var(--color-bg)}
+.rep-table tr.on td{font-weight:700}
+.rep-cell{display:flex;align-items:center;gap:8px}
+.rep-cell img{width:26px;height:26px;border-radius:50%;background:#FFE3D4}
+:root .nr-row .nr-sec{min-width:0}
+@media (max-width:640px){.rep-head select{flex-basis:100%;margin-left:0}.rep-photo.lg{width:64px;height:64px}:root .rep-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}:root .rep-kpis .nr-card{padding:12px}:root .rep-kpis .nr-big{font-size:22px}:root .rep-head h2{font-size:20px}}
 @media (max-width:640px){.user .uname{display:none}.appbar-in{gap:10px;flex-wrap:wrap;height:auto;padding-top:10px}.nav{order:3;flex-basis:100%;padding-bottom:8px}.brand small{display:none}}
 
 
@@ -112,8 +151,8 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
   <div class="appbar-in">
     <div class="brand"><img class="logo" src="https://newruf.com/wp-content/uploads/2025/02/White-BG.png" alt="New Rüf"></div>
     <nav class="nav" aria-label="Main">
-      <a href="#" class="active">Production</a>
-      <a class="soon" title="Coming soon">Sales reps</a>
+      <a href="#production" class="active" data-tab="production">Production</a>
+      <a href="#reps" data-tab="reps">Sales reps</a>
       <a class="soon" title="Coming soon">Canvassing</a>
       <a class="soon" title="Coming soon">Settings</a>
     </nav>
@@ -122,6 +161,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 </header>
 <div class="wrap">
 <div class="nr">
+<section class="nr-tab" id="tab-production">
   <h1 id="title">Production overview</h1>
   <p class="nr-lead" id="summary">There are <b class="dash-skeleton" data-draw="k-nOpen" data-source="kpis" data-field="nOpen" data-row="0">—</b> open jobs worth <b class="dash-skeleton" data-draw="k-open" data-source="kpis" data-field="open" data-row="0">—</b>, and <b class="dash-skeleton" data-draw="k-due" data-source="kpis" data-field="due" data-row="0">—</b> is still to be collected overall.</p>
   <p class="nr-note" id="note">Sample data, only to show the layout. Not connected to Contractors Cloud or JobNimbus yet.</p>
@@ -148,7 +188,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
         <option>Customer</option>
       </select>
     </label>
-    <button type="button" class="nr-reset" id="resetFilters">Clear filters</button>
+    <button type="button" class="nr-reset" data-reset>Clear filters</button>
   </div>
 
   <div class="nr-kpis" id="totals">
@@ -215,16 +255,89 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
       </table>
     </div>
   </section>
+</section>
+
+<section class="nr-tab" id="tab-reps" hidden>
+  <h1>Sales reps</h1>
+  <p class="nr-lead" data-draw="repLead">—</p>
+  <p class="nr-note">Sample reps and numbers, only to show the layout. Photos are AI-generated people who don't exist.</p>
+
+  <div class="nr-filters">
+    <label>Period
+      <select class="dash-select" data-filter="period" data-draw="periodOptions" aria-label="Period"></select>
+    </label>
+    <label>Market
+      <select class="dash-select" data-filter="market" aria-label="Market">
+        <option value="">All</option><option>Residential</option><option>Commercial</option>
+      </select>
+    </label>
+    <label>Job type
+      <select class="dash-select" data-filter="job_type" aria-label="Job type">
+        <option value="">All</option>
+        <option value="Repair">Repair (usually under $3K)</option>
+        <option value="Rebuild">Rebuild (usually $15K and up)</option>
+      </select>
+    </label>
+    <label>Paid by
+      <select class="dash-select" data-filter="paid_by" aria-label="Paid by">
+        <option value="">All</option><option>Insurance</option><option>Customer</option>
+      </select>
+    </label>
+    <button type="button" class="nr-reset" data-reset>Clear filters</button>
+  </div>
+
+  <div class="rep-grid" data-draw="repGrid" aria-label="Sales reps ranked by value sold"></div>
+
+  <section class="nr-card rep-detail" id="rep-report">
+    <div class="rep-head" data-draw="repHead"></div>
+    <div class="nr-kpis rep-kpis" data-draw="repKpis"></div>
+    <div class="nr-row">
+      <section class="nr-sec" id="rep-months">
+        <h2>Sales by month</h2>
+        <div class="nr-chart" data-draw="repMonth"></div>
+      </section>
+      <section class="nr-sec" id="rep-mix">
+        <h2>Job mix</h2>
+        <div class="rep-mix" data-draw="repMix"></div>
+      </section>
+    </div>
+    <section class="nr-sec" id="rep-jobs">
+      <h2>Jobs sold</h2>
+      <div class="nr-scroll">
+        <table>
+          <thead><tr>
+            <th>Job</th><th>City</th><th>Market</th><th>Type</th><th>Paid by</th><th>Stage</th>
+            <th class="num">Value</th><th class="num">Collected</th><th>Sold on</th>
+          </tr></thead>
+          <tbody data-draw="repJobs"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section class="nr-card nr-sec" id="rep-compare">
+    <h2>Team comparison</h2>
+    <div class="nr-scroll">
+      <table class="rep-table">
+        <thead><tr>
+          <th>Rep</th><th class="num">Sold</th><th class="num">Jobs</th><th class="num">Avg job</th>
+          <th class="num">Inspections</th><th class="num">Close rate</th><th class="num">Insurance</th><th class="num">Collected</th>
+        </tr></thead>
+        <tbody data-draw="repTable"></tbody>
+      </table>
+    </div>
+  </section>
+</section>
 </div>
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 
-const DATA = { jobs: [{"job": "NR-1030", "city": "Pflugerville", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Sold", "value": "37600", "collected": "0", "sale_date": "2026-11-30", "crew": ""}, {"job": "NR-1022", "city": "Cedar Park", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Sold", "value": "700", "collected": "0", "sale_date": "2026-11-28", "crew": ""}, {"job": "NR-1025", "city": "Kyle", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Scheduled", "value": "121500", "collected": "36400", "sale_date": "2026-11-25", "crew": "Crew C"}, {"job": "NR-1010", "city": "Taylor", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "Scheduled", "value": "2400", "collected": "700", "sale_date": "2026-11-12", "crew": "Crew A"}, {"job": "NR-1039", "city": "Georgetown", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "2300", "collected": "2300", "sale_date": "2026-11-12", "crew": "Crew B"}, {"job": "NR-1015", "city": "Taylor", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "71200", "collected": "71200", "sale_date": "2026-11-09", "crew": "Crew B"}, {"job": "NR-1052", "city": "Georgetown", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Awaiting insurance", "value": "31600", "collected": "0", "sale_date": "2026-11-09", "crew": ""}, {"job": "NR-1050", "city": "Kyle", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Awaiting insurance", "value": "23700", "collected": "0", "sale_date": "2026-11-06", "crew": ""}, {"job": "NR-1013", "city": "Cedar Park", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "Completed", "value": "800", "collected": "800", "sale_date": "2026-10-28", "crew": "Crew B"}, {"job": "NR-1006", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Scheduled", "value": "28800", "collected": "8600", "sale_date": "2026-10-23", "crew": "Crew B"}, {"job": "NR-1044", "city": "Taylor", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Sold", "value": "62300", "collected": "0", "sale_date": "2026-10-22", "crew": ""}, {"job": "NR-1001", "city": "Leander", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "40000", "collected": "40000", "sale_date": "2026-10-09", "crew": "Crew B"}, {"job": "NR-1036", "city": "Austin", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "In progress", "value": "29600", "collected": "14800", "sale_date": "2026-10-07", "crew": "Crew B"}, {"job": "NR-1038", "city": "Kyle", "market": "Commercial", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "4000", "collected": "2000", "sale_date": "2026-10-07", "crew": "Crew B"}, {"job": "NR-1028", "city": "Pflugerville", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "24200", "collected": "24200", "sale_date": "2026-10-06", "crew": "Crew A"}, {"job": "NR-1026", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Sold", "value": "15800", "collected": "0", "sale_date": "2026-10-02", "crew": ""}, {"job": "NR-1048", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "In progress", "value": "24200", "collected": "12100", "sale_date": "2026-09-30", "crew": "Crew A"}, {"job": "NR-1060", "city": "Cedar Park", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "In progress", "value": "1700", "collected": "800", "sale_date": "2026-09-19", "crew": "Crew A"}, {"job": "NR-1055", "city": "Georgetown", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "800", "collected": "800", "sale_date": "2026-09-16", "crew": "Crew B"}, {"job": "NR-1023", "city": "Kyle", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "39300", "collected": "39300", "sale_date": "2026-09-15", "crew": "Crew C"}, {"job": "NR-1031", "city": "Cedar Park", "market": "Commercial", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "3600", "collected": "3600", "sale_date": "2026-09-14", "crew": "Crew C"}, {"job": "NR-1033", "city": "Pflugerville", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "30200", "collected": "30200", "sale_date": "2026-09-12", "crew": "Crew A"}, {"job": "NR-1037", "city": "Georgetown", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Scheduled", "value": "68500", "collected": "20600", "sale_date": "2026-09-08", "crew": "Crew C"}, {"job": "NR-1056", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "17600", "collected": "8800", "sale_date": "2026-08-31", "crew": "Crew C"}, {"job": "NR-1004", "city": "Leander", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "31200", "collected": "15600", "sale_date": "2026-08-23", "crew": "Crew A"}, {"job": "NR-1040", "city": "Round Rock", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "101400", "collected": "101400", "sale_date": "2026-08-22", "crew": "Crew B"}, {"job": "NR-1005", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "32900", "collected": "32900", "sale_date": "2026-08-11", "crew": "Crew C"}, {"job": "NR-1041", "city": "Hutto", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "1400", "collected": "1400", "sale_date": "2026-08-10", "crew": "Crew B"}, {"job": "NR-1008", "city": "Round Rock", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "2100", "collected": "2100", "sale_date": "2026-08-09", "crew": "Crew B"}, {"job": "NR-1012", "city": "Rockdale", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Sold", "value": "3000", "collected": "0", "sale_date": "2026-08-06", "crew": ""}, {"job": "NR-1016", "city": "Taylor", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "In progress", "value": "800", "collected": "400", "sale_date": "2026-08-05", "crew": "Crew B"}, {"job": "NR-1053", "city": "Cedar Park", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "31500", "collected": "31500", "sale_date": "2026-07-30", "crew": "Crew A"}, {"job": "NR-1029", "city": "Cedar Park", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "35400", "collected": "35400", "sale_date": "2026-07-25", "crew": "Crew A"}, {"job": "NR-1007", "city": "Taylor", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "37900", "collected": "37900", "sale_date": "2026-07-24", "crew": "Crew C"}, {"job": "NR-1018", "city": "Taylor", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "74400", "collected": "74400", "sale_date": "2026-07-23", "crew": "Crew B"}, {"job": "NR-1051", "city": "Round Rock", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "1800", "collected": "900", "sale_date": "2026-07-21", "crew": "Crew B"}, {"job": "NR-1054", "city": "Georgetown", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "2800", "collected": "2800", "sale_date": "2026-07-20", "crew": "Crew A"}, {"job": "NR-1057", "city": "Round Rock", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "28600", "collected": "28600", "sale_date": "2026-07-19", "crew": "Crew A"}, {"job": "NR-1058", "city": "Georgetown", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "In progress", "value": "39400", "collected": "19700", "sale_date": "2026-07-19", "crew": "Crew A"}, {"job": "NR-1003", "city": "Hutto", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "113700", "collected": "56800", "sale_date": "2026-07-11", "crew": "Crew A"}, {"job": "NR-1045", "city": "Rockdale", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "109000", "collected": "109000", "sale_date": "2026-07-07", "crew": "Crew B"}, {"job": "NR-1042", "city": "Leander", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "1400", "collected": "700", "sale_date": "2026-07-06", "crew": "Crew C"}, {"job": "NR-1014", "city": "Austin", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "2000", "collected": "2000", "sale_date": "2026-07-05", "crew": "Crew B"}, {"job": "NR-1019", "city": "Kyle", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Scheduled", "value": "1300", "collected": "0", "sale_date": "2026-07-04", "crew": "Crew B"}, {"job": "NR-1034", "city": "Cedar Park", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "41600", "collected": "41600", "sale_date": "2026-06-28", "crew": "Crew A"}, {"job": "NR-1002", "city": "Round Rock", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "17500", "collected": "8800", "sale_date": "2026-06-24", "crew": "Crew C"}, {"job": "NR-1043", "city": "Leander", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "28300", "collected": "28300", "sale_date": "2026-06-23", "crew": "Crew B"}, {"job": "NR-1024", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Awaiting insurance", "value": "25200", "collected": "0", "sale_date": "2026-06-19", "crew": ""}, {"job": "NR-1017", "city": "Leander", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Scheduled", "value": "28300", "collected": "8500", "sale_date": "2026-06-18", "crew": "Crew C"}, {"job": "NR-1021", "city": "Hutto", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "Completed", "value": "2000", "collected": "2000", "sale_date": "2026-06-18", "crew": "Crew A"}, {"job": "NR-1047", "city": "Taylor", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "28300", "collected": "28300", "sale_date": "2026-06-17", "crew": "Crew B"}, {"job": "NR-1009", "city": "Leander", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "Completed", "value": "1200", "collected": "1200", "sale_date": "2026-06-16", "crew": "Crew A"}, {"job": "NR-1059", "city": "Kyle", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "In progress", "value": "142300", "collected": "71200", "sale_date": "2026-06-16", "crew": "Crew A"}, {"job": "NR-1020", "city": "Cedar Park", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "30800", "collected": "30800", "sale_date": "2026-06-09", "crew": "Crew C"}, {"job": "NR-1032", "city": "Pflugerville", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "92500", "collected": "92500", "sale_date": "2026-06-09", "crew": "Crew C"}, {"job": "NR-1046", "city": "Taylor", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "28600", "collected": "28600", "sale_date": "2026-06-08", "crew": "Crew C"}, {"job": "NR-1011", "city": "Taylor", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "In progress", "value": "41300", "collected": "20600", "sale_date": "2026-06-06", "crew": "Crew C"}, {"job": "NR-1049", "city": "Austin", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Sold", "value": "1200", "collected": "0", "sale_date": "2026-06-06", "crew": ""}, {"job": "NR-1027", "city": "Rockdale", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "39900", "collected": "39900", "sale_date": "2026-06-03", "crew": "Crew A"}, {"job": "NR-1035", "city": "Round Rock", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "1700", "collected": "1700", "sale_date": "2026-06-03", "crew": "Crew A"}] };
+const DATA = { jobs: [{"job": "NR-1030", "city": "Pflugerville", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Sold", "value": "37600", "collected": "0", "sale_date": "2026-11-30", "crew": "", "rep": "Marcus Hill"}, {"job": "NR-1022", "city": "Cedar Park", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Sold", "value": "700", "collected": "0", "sale_date": "2026-11-28", "crew": "", "rep": "Kevin Pham"}, {"job": "NR-1025", "city": "Kyle", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Scheduled", "value": "121500", "collected": "36400", "sale_date": "2026-11-25", "crew": "Crew C", "rep": "Daniel Ortiz"}, {"job": "NR-1010", "city": "Taylor", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "Scheduled", "value": "2400", "collected": "700", "sale_date": "2026-11-12", "crew": "Crew A", "rep": "Sarah Collins"}, {"job": "NR-1039", "city": "Georgetown", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "2300", "collected": "2300", "sale_date": "2026-11-12", "crew": "Crew B", "rep": "Marcus Hill"}, {"job": "NR-1015", "city": "Taylor", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "71200", "collected": "71200", "sale_date": "2026-11-09", "crew": "Crew B", "rep": "Daniel Ortiz"}, {"job": "NR-1052", "city": "Georgetown", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Awaiting insurance", "value": "31600", "collected": "0", "sale_date": "2026-11-09", "crew": "", "rep": "Kevin Pham"}, {"job": "NR-1050", "city": "Kyle", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Awaiting insurance", "value": "23700", "collected": "0", "sale_date": "2026-11-06", "crew": "", "rep": "Sarah Collins"}, {"job": "NR-1013", "city": "Cedar Park", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "Completed", "value": "800", "collected": "800", "sale_date": "2026-10-28", "crew": "Crew B", "rep": "Sarah Collins"}, {"job": "NR-1006", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Scheduled", "value": "28800", "collected": "8600", "sale_date": "2026-10-23", "crew": "Crew B", "rep": "Sarah Collins"}, {"job": "NR-1044", "city": "Taylor", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Sold", "value": "62300", "collected": "0", "sale_date": "2026-10-22", "crew": "", "rep": "Marcus Hill"}, {"job": "NR-1001", "city": "Leander", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "40000", "collected": "40000", "sale_date": "2026-10-09", "crew": "Crew B", "rep": "Sarah Collins"}, {"job": "NR-1036", "city": "Austin", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "In progress", "value": "29600", "collected": "14800", "sale_date": "2026-10-07", "crew": "Crew B", "rep": "Tyler Brooks"}, {"job": "NR-1038", "city": "Kyle", "market": "Commercial", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "4000", "collected": "2000", "sale_date": "2026-10-07", "crew": "Crew B", "rep": "Marcus Hill"}, {"job": "NR-1028", "city": "Pflugerville", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "24200", "collected": "24200", "sale_date": "2026-10-06", "crew": "Crew A", "rep": "Kevin Pham"}, {"job": "NR-1026", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Sold", "value": "15800", "collected": "0", "sale_date": "2026-10-02", "crew": "", "rep": "Sarah Collins"}, {"job": "NR-1048", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "In progress", "value": "24200", "collected": "12100", "sale_date": "2026-09-30", "crew": "Crew A", "rep": "Marcus Hill"}, {"job": "NR-1060", "city": "Cedar Park", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "In progress", "value": "1700", "collected": "800", "sale_date": "2026-09-19", "crew": "Crew A", "rep": "Marcus Hill"}, {"job": "NR-1055", "city": "Georgetown", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "800", "collected": "800", "sale_date": "2026-09-16", "crew": "Crew B", "rep": "Jake Turner"}, {"job": "NR-1023", "city": "Kyle", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "39300", "collected": "39300", "sale_date": "2026-09-15", "crew": "Crew C", "rep": "Kevin Pham"}, {"job": "NR-1031", "city": "Cedar Park", "market": "Commercial", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "3600", "collected": "3600", "sale_date": "2026-09-14", "crew": "Crew C", "rep": "Tyler Brooks"}, {"job": "NR-1033", "city": "Pflugerville", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "30200", "collected": "30200", "sale_date": "2026-09-12", "crew": "Crew A", "rep": "Tyler Brooks"}, {"job": "NR-1037", "city": "Georgetown", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Scheduled", "value": "68500", "collected": "20600", "sale_date": "2026-09-08", "crew": "Crew C", "rep": "Marcus Hill"}, {"job": "NR-1056", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "17600", "collected": "8800", "sale_date": "2026-08-31", "crew": "Crew C", "rep": "Sarah Collins"}, {"job": "NR-1004", "city": "Leander", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "31200", "collected": "15600", "sale_date": "2026-08-23", "crew": "Crew A", "rep": "Tyler Brooks"}, {"job": "NR-1040", "city": "Round Rock", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "101400", "collected": "101400", "sale_date": "2026-08-22", "crew": "Crew B", "rep": "Marcus Hill"}, {"job": "NR-1005", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "32900", "collected": "32900", "sale_date": "2026-08-11", "crew": "Crew C", "rep": "Jake Turner"}, {"job": "NR-1041", "city": "Hutto", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "1400", "collected": "1400", "sale_date": "2026-08-10", "crew": "Crew B", "rep": "Sarah Collins"}, {"job": "NR-1008", "city": "Round Rock", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "2100", "collected": "2100", "sale_date": "2026-08-09", "crew": "Crew B", "rep": "Marcus Hill"}, {"job": "NR-1012", "city": "Rockdale", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Sold", "value": "3000", "collected": "0", "sale_date": "2026-08-06", "crew": "", "rep": "Kevin Pham"}, {"job": "NR-1016", "city": "Taylor", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "In progress", "value": "800", "collected": "400", "sale_date": "2026-08-05", "crew": "Crew B", "rep": "Marcus Hill"}, {"job": "NR-1053", "city": "Cedar Park", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "31500", "collected": "31500", "sale_date": "2026-07-30", "crew": "Crew A", "rep": "Jake Turner"}, {"job": "NR-1029", "city": "Cedar Park", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "35400", "collected": "35400", "sale_date": "2026-07-25", "crew": "Crew A", "rep": "Sarah Collins"}, {"job": "NR-1007", "city": "Taylor", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "37900", "collected": "37900", "sale_date": "2026-07-24", "crew": "Crew C", "rep": "Sarah Collins"}, {"job": "NR-1018", "city": "Taylor", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "74400", "collected": "74400", "sale_date": "2026-07-23", "crew": "Crew B", "rep": "Daniel Ortiz"}, {"job": "NR-1051", "city": "Round Rock", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "1800", "collected": "900", "sale_date": "2026-07-21", "crew": "Crew B", "rep": "Tyler Brooks"}, {"job": "NR-1054", "city": "Georgetown", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "2800", "collected": "2800", "sale_date": "2026-07-20", "crew": "Crew A", "rep": "Marcus Hill"}, {"job": "NR-1057", "city": "Round Rock", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "28600", "collected": "28600", "sale_date": "2026-07-19", "crew": "Crew A", "rep": "Marcus Hill"}, {"job": "NR-1058", "city": "Georgetown", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "In progress", "value": "39400", "collected": "19700", "sale_date": "2026-07-19", "crew": "Crew A", "rep": "Kevin Pham"}, {"job": "NR-1003", "city": "Hutto", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "113700", "collected": "56800", "sale_date": "2026-07-11", "crew": "Crew A", "rep": "Sarah Collins"}, {"job": "NR-1045", "city": "Rockdale", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "109000", "collected": "109000", "sale_date": "2026-07-07", "crew": "Crew B", "rep": "Daniel Ortiz"}, {"job": "NR-1042", "city": "Leander", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "1400", "collected": "700", "sale_date": "2026-07-06", "crew": "Crew C", "rep": "Marcus Hill"}, {"job": "NR-1014", "city": "Austin", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "2000", "collected": "2000", "sale_date": "2026-07-05", "crew": "Crew B", "rep": "Jake Turner"}, {"job": "NR-1019", "city": "Kyle", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Scheduled", "value": "1300", "collected": "0", "sale_date": "2026-07-04", "crew": "Crew B", "rep": "Jake Turner"}, {"job": "NR-1034", "city": "Cedar Park", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "41600", "collected": "41600", "sale_date": "2026-06-28", "crew": "Crew A", "rep": "Tyler Brooks"}, {"job": "NR-1002", "city": "Round Rock", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "17500", "collected": "8800", "sale_date": "2026-06-24", "crew": "Crew C", "rep": "Tyler Brooks"}, {"job": "NR-1043", "city": "Leander", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "28300", "collected": "28300", "sale_date": "2026-06-23", "crew": "Crew B", "rep": "Tyler Brooks"}, {"job": "NR-1024", "city": "Hutto", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Awaiting insurance", "value": "25200", "collected": "0", "sale_date": "2026-06-19", "crew": "", "rep": "Tyler Brooks"}, {"job": "NR-1017", "city": "Leander", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Scheduled", "value": "28300", "collected": "8500", "sale_date": "2026-06-18", "crew": "Crew C", "rep": "Marcus Hill"}, {"job": "NR-1021", "city": "Hutto", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "Completed", "value": "2000", "collected": "2000", "sale_date": "2026-06-18", "crew": "Crew A", "rep": "Sarah Collins"}, {"job": "NR-1047", "city": "Taylor", "market": "Residential", "job_type": "Rebuild", "paid_by": "Customer", "stage": "Completed", "value": "28300", "collected": "28300", "sale_date": "2026-06-17", "crew": "Crew B", "rep": "Kevin Pham"}, {"job": "NR-1009", "city": "Leander", "market": "Residential", "job_type": "Repair", "paid_by": "Insurance", "stage": "Completed", "value": "1200", "collected": "1200", "sale_date": "2026-06-16", "crew": "Crew A", "rep": "Sarah Collins"}, {"job": "NR-1059", "city": "Kyle", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "In progress", "value": "142300", "collected": "71200", "sale_date": "2026-06-16", "crew": "Crew A", "rep": "Kevin Pham"}, {"job": "NR-1020", "city": "Cedar Park", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "30800", "collected": "30800", "sale_date": "2026-06-09", "crew": "Crew C", "rep": "Kevin Pham"}, {"job": "NR-1032", "city": "Pflugerville", "market": "Commercial", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "92500", "collected": "92500", "sale_date": "2026-06-09", "crew": "Crew C", "rep": "Daniel Ortiz"}, {"job": "NR-1046", "city": "Taylor", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "28600", "collected": "28600", "sale_date": "2026-06-08", "crew": "Crew C", "rep": "Sarah Collins"}, {"job": "NR-1011", "city": "Taylor", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "In progress", "value": "41300", "collected": "20600", "sale_date": "2026-06-06", "crew": "Crew C", "rep": "Sarah Collins"}, {"job": "NR-1049", "city": "Austin", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Sold", "value": "1200", "collected": "0", "sale_date": "2026-06-06", "crew": "", "rep": "Sarah Collins"}, {"job": "NR-1027", "city": "Rockdale", "market": "Residential", "job_type": "Rebuild", "paid_by": "Insurance", "stage": "Completed", "value": "39900", "collected": "39900", "sale_date": "2026-06-03", "crew": "Crew A", "rep": "Jake Turner"}, {"job": "NR-1035", "city": "Round Rock", "market": "Residential", "job_type": "Repair", "paid_by": "Customer", "stage": "Completed", "value": "1700", "collected": "1700", "sale_date": "2026-06-03", "crew": "Crew A", "rep": "Sarah Collins"}], reps: [{"id": "marcus", "name": "Marcus Hill", "role": "Senior Sales Rep", "since": "2021", "phone": "(512) 555-0141"}, {"id": "sarah", "name": "Sarah Collins", "role": "Storm & Insurance", "since": "2022", "phone": "(512) 555-0187"}, {"id": "daniel", "name": "Daniel Ortiz", "role": "Commercial Sales", "since": "2020", "phone": "(512) 555-0112"}, {"id": "tyler", "name": "Tyler Brooks", "role": "Sales Rep", "since": "2023", "phone": "(512) 555-0164"}, {"id": "kevin", "name": "Kevin Pham", "role": "Sales Rep", "since": "2024", "phone": "(512) 555-0129"}, {"id": "jake", "name": "Jake Turner", "role": "Junior Sales Rep", "since": "2025", "phone": "(512) 555-0153"}], inspections: [{"rep": "Marcus Hill", "month": "2026-06", "inspections": 2}, {"rep": "Marcus Hill", "month": "2026-07", "inspections": 7}, {"rep": "Marcus Hill", "month": "2026-08", "inspections": 7}, {"rep": "Marcus Hill", "month": "2026-09", "inspections": 9}, {"rep": "Marcus Hill", "month": "2026-10", "inspections": 7}, {"rep": "Marcus Hill", "month": "2026-11", "inspections": 6}, {"rep": "Sarah Collins", "month": "2026-06", "inspections": 16}, {"rep": "Sarah Collins", "month": "2026-07", "inspections": 9}, {"rep": "Sarah Collins", "month": "2026-08", "inspections": 5}, {"rep": "Sarah Collins", "month": "2026-09", "inspections": 3}, {"rep": "Sarah Collins", "month": "2026-10", "inspections": 13}, {"rep": "Sarah Collins", "month": "2026-11", "inspections": 7}, {"rep": "Daniel Ortiz", "month": "2026-06", "inspections": 5}, {"rep": "Daniel Ortiz", "month": "2026-07", "inspections": 7}, {"rep": "Daniel Ortiz", "month": "2026-08", "inspections": 3}, {"rep": "Daniel Ortiz", "month": "2026-09", "inspections": 3}, {"rep": "Daniel Ortiz", "month": "2026-10", "inspections": 2}, {"rep": "Daniel Ortiz", "month": "2026-11", "inspections": 9}, {"rep": "Tyler Brooks", "month": "2026-06", "inspections": 14}, {"rep": "Tyler Brooks", "month": "2026-07", "inspections": 3}, {"rep": "Tyler Brooks", "month": "2026-08", "inspections": 3}, {"rep": "Tyler Brooks", "month": "2026-09", "inspections": 8}, {"rep": "Tyler Brooks", "month": "2026-10", "inspections": 3}, {"rep": "Tyler Brooks", "month": "2026-11", "inspections": 3}, {"rep": "Kevin Pham", "month": "2026-06", "inspections": 11}, {"rep": "Kevin Pham", "month": "2026-07", "inspections": 4}, {"rep": "Kevin Pham", "month": "2026-08", "inspections": 4}, {"rep": "Kevin Pham", "month": "2026-09", "inspections": 5}, {"rep": "Kevin Pham", "month": "2026-10", "inspections": 4}, {"rep": "Kevin Pham", "month": "2026-11", "inspections": 7}, {"rep": "Jake Turner", "month": "2026-06", "inspections": 5}, {"rep": "Jake Turner", "month": "2026-07", "inspections": 14}, {"rep": "Jake Turner", "month": "2026-08", "inspections": 5}, {"rep": "Jake Turner", "month": "2026-09", "inspections": 5}, {"rep": "Jake Turner", "month": "2026-10", "inspections": 2}, {"rep": "Jake Turner", "month": "2026-11", "inspections": 2}] };
 const dash = (() => {
   const calcs = {}, draws = {};
-  let params = { market: '', job_type: '', paid_by: '' };
+  let params = { market: '', job_type: '', paid_by: '', period: '' };
   const colors = ['var(--series-1)'];
   function data(id) {
     if (DATA[id]) { const d = DATA[id]; return { status: 'ok', data: d, columns: Object.keys(d[0] || {}) }; }
@@ -246,7 +359,7 @@ const dash = (() => {
     params: () => ({ ...params }),
     setParams: (p) => { params = { ...params, ...p }; runAll(); },
     redraw: runAll,
-    resetParams: () => { params = { market: '', job_type: '', paid_by: '' }; runAll(); },
+    resetParams: () => { params = { market: '', job_type: '', paid_by: '', period: '' }; runAll(); },
   };
 })();
 
@@ -394,14 +507,18 @@ dash.draw('chartMonth', (el) => {
    .on('pointerleave', () => tip.style('display', 'none'));
 });
 
+function syncFilters() {
+  const p = dash.params();
+  document.querySelectorAll('[data-filter]').forEach((sel) => { sel.value = p[sel.dataset.filter] || ''; });
+}
 document.querySelectorAll('[data-filter]').forEach((sel) => {
-  sel.value = dash.params()[sel.dataset.filter] || '';
-  sel.addEventListener('change', () => dash.setParams({ [sel.dataset.filter]: sel.value }));
+  sel.addEventListener('change', () => { dash.setParams({ [sel.dataset.filter]: sel.value }); syncFilters(); });
 });
-document.querySelectorAll('#resetFilters').forEach((btn) => btn.addEventListener('click', () => {
-  dash.setParams({ market: '', job_type: '', paid_by: '' });
-  document.querySelectorAll('[data-filter]').forEach((sel) => { sel.value = ''; });
+document.querySelectorAll('[data-reset]').forEach((btn) => btn.addEventListener('click', () => {
+  dash.setParams({ market: '', job_type: '', paid_by: '', period: '' });
+  syncFilters();
 }));
+syncFilters();
 
 let stageFilter = '';
 document.querySelectorAll('#stageFilter').forEach((sel) => {
@@ -429,6 +546,223 @@ dash.draw('jobsTable', (tb) => {
     pill.className = 'nr-pill' + (r.stage === 'Completed' ? ' ok' : ''); pill.textContent = r.stage; tdE.append(pill);
     cell(money(+r.value), 'num'); cell(money(+r.collected), 'num');
     cell(fmtDate(r.sale_date)); cell(r.crew || '—');
+  }
+});
+
+
+// ---------- tabs ----------
+function openTab(name) {
+  document.querySelectorAll('.nr-tab').forEach((t) => { t.hidden = t.id !== 'tab-' + name; });
+  document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.classList.toggle('active', a.dataset.tab === name));
+  requestAnimationFrame(() => dash.redraw());
+}
+document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.addEventListener('click', (ev) => {
+  ev.preventDefault();
+  openTab(a.dataset.tab);
+  try { history.replaceState(null, '', '#' + a.dataset.tab); } catch (e) {}
+}));
+if (location.hash === '#reps') openTab('reps');
+
+// ---------- sales reps ----------
+const pct = d3.format('.0%');
+const PHOTO_DIR = location.pathname.includes('/preview/') ? '../photos/' : 'photos/';
+const avatarUrl = (name) => {
+  const rep = DATA.reps.find((r) => r.name === name);
+  return PHOTO_DIR + 'rep-' + (rep ? rep.id : 'x') + '.jpg';
+};
+function photo(name, cls) {
+  const img = document.createElement('img');
+  img.className = cls; img.alt = name; img.loading = 'lazy'; img.src = avatarUrl(name);
+  img.onerror = () => {
+    const ini = name.split(' ').map((w) => w[0]).join('');
+    img.onerror = null;
+    img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#FC6F2C"/><text x="40" y="50" font-family="Arial" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">' + ini + '</text></svg>');
+  };
+  return img;
+}
+
+let selectedRep = null;
+const monthLabel = (m) => MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+
+function periodMonths() {
+  const all = [...new Set(DATA.jobs.map((r) => String(r.sale_date).slice(0, 7)))].sort();
+  const p = dash.params().period || '';
+  if (!p) return null;
+  if (p === 'last3') return all.slice(-3);
+  return [p];
+}
+function repJobsFiltered() {
+  const p = dash.params(), months = periodMonths();
+  return DATA.jobs.filter((r) => FILTERS.every((f) => !p[f] || r[f] === p[f]) &&
+    (!months || months.includes(String(r.sale_date).slice(0, 7))));
+}
+function repStats() {
+  const jobs = repJobsFiltered(), months = periodMonths();
+  return DATA.reps.map((rep) => {
+    const mine = jobs.filter((r) => r.rep === rep.name);
+    const sold = d3.sum(mine, (r) => +r.value);
+    const insp = d3.sum(DATA.inspections.filter((i) => i.rep === rep.name && (!months || months.includes(i.month))), (i) => i.inspections);
+    return {
+      ...rep, jobs: mine, sold, n: mine.length,
+      avg: mine.length ? sold / mine.length : 0,
+      collected: d3.sum(mine, (r) => +r.collected),
+      insp, close: insp ? Math.min(1, mine.length / insp) : 0,
+      insurance: mine.length ? mine.filter((r) => r.paid_by === 'Insurance').length / mine.length : 0,
+      rebuild: mine.length ? mine.filter((r) => r.job_type === 'Rebuild').length / mine.length : 0,
+      residential: mine.length ? mine.filter((r) => r.market === 'Residential').length / mine.length : 0,
+    };
+  }).sort((a, b) => b.sold - a.sold);
+}
+function currentRep(stats) {
+  return stats.find((r) => r.name === selectedRep) || stats[0];
+}
+function selectRep(name) {
+  selectedRep = name;
+  dash.redraw();
+}
+
+dash.draw('periodOptions', (sel) => {
+  const all = [...new Set(DATA.jobs.map((r) => String(r.sale_date).slice(0, 7)))].sort().reverse();
+  const cur = dash.params().period || '';
+  sel.replaceChildren(new Option('All time', ''), new Option('Last 3 months', 'last3'), ...all.map((m) => new Option(monthLabel(m), m)));
+  sel.value = cur;
+});
+
+dash.draw('repLead', (el) => {
+  const st = repStats(), top = st[0];
+  const b = (t) => Object.assign(document.createElement('b'), { textContent: t });
+  if (!top || !top.sold) { el.textContent = 'No jobs match these filters.'; return; }
+  el.replaceChildren(b(top.name), ' leads with ', b(money(top.sold)), ' sold across ' + jobsTxt(top.n) + '. The team sold ',
+    b(money(d3.sum(st, (r) => r.sold))), ' in total.');
+});
+
+dash.draw('repGrid', (el) => {
+  const st = repStats(), cur = currentRep(st), max = d3.max(st, (r) => r.sold) || 1;
+  el.replaceChildren(...st.map((r, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'rep-card' + (r.name === cur.name ? ' on' : '');
+    b.setAttribute('aria-pressed', r.name === cur.name);
+    const info = document.createElement('div'); info.className = 'rep-info';
+    const nm = document.createElement('div'); nm.className = 'rep-name'; nm.textContent = r.name;
+    const rl = document.createElement('div'); rl.className = 'rep-role'; rl.textContent = r.role;
+    const stats = document.createElement('div'); stats.className = 'rep-stats';
+    const stat = (v, l) => { const s = document.createElement('span'); const bb = document.createElement('b'); bb.textContent = v; s.append(bb, ' ' + l); return s; };
+    stats.append(stat(short(r.sold), 'sold'), stat(r.n, r.n === 1 ? 'job' : 'jobs'), stat(r.insp ? pct(r.close) : '—', 'close'));
+    const bar = document.createElement('div'); bar.className = 'rep-bar';
+    const fill = document.createElement('span'); fill.style.width = (100 * r.sold / max) + '%'; bar.append(fill);
+    info.append(nm, rl, stats, bar);
+    const rank = document.createElement('span'); rank.className = 'rep-rank' + (i === 0 && r.sold ? ' top' : ''); rank.textContent = '#' + (i + 1);
+    b.append(photo(r.name, 'rep-photo'), info, rank);
+    b.addEventListener('click', () => { selectRep(r.name); document.getElementById('rep-report')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    return b;
+  }));
+});
+
+dash.draw('repHead', (el) => {
+  const st = repStats(), r = currentRep(st);
+  const box = document.createElement('div');
+  const h = document.createElement('h2'); h.textContent = r.name;
+  const rl = document.createElement('div'); rl.className = 'rep-role'; rl.textContent = r.role + ' · since ' + r.since + ' · ' + r.phone;
+  box.append(h, rl);
+  const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Choose a rep');
+  DATA.reps.forEach((x) => sel.append(new Option(x.name, x.name)));
+  sel.value = r.name;
+  sel.addEventListener('change', () => selectRep(sel.value));
+  el.replaceChildren(photo(r.name, 'rep-photo lg'), box, sel);
+});
+
+dash.draw('repKpis', (el) => {
+  const st = repStats(), r = currentRep(st);
+  const rank = st.indexOf(r) + 1;
+  const card = (label, value, sub) => {
+    const c = document.createElement('div'); c.className = 'nr-card';
+    const h = document.createElement('h2'); h.textContent = label;
+    const v = document.createElement('span'); v.className = 'nr-big'; v.textContent = value;
+    const s = document.createElement('span'); s.className = 'nr-sub'; s.textContent = sub;
+    c.append(h, v, s); return c;
+  };
+  el.replaceChildren(
+    card('Sold', money(r.sold), jobsTxt(r.n) + ' · #' + rank + ' of ' + st.length),
+    card('Average job', r.n ? money(r.avg) : '—', Math.round(r.rebuild * 100) + '% rebuilds'),
+    card('Close rate', r.insp ? pct(r.close) : '—', r.n + ' closed of ' + r.insp + ' inspections'),
+    card('Collected', money(r.collected), money(r.sold - r.collected) + ' still due'),
+  );
+});
+
+dash.draw('repMonth', (el) => {
+  const st = repStats(), r = currentRep(st);
+  el.replaceChildren();
+  const months = [...new Set(DATA.jobs.map((x) => String(x.sale_date).slice(0, 7)))].sort();
+  const shown = periodMonths() || months;
+  const rows = shown.map((m) => {
+    const g = r.jobs.filter((x) => String(x.sale_date).slice(0, 7) === m);
+    return { month: m, value: d3.sum(g, (x) => +x.value), jobs: g.length };
+  });
+  const W = Math.max(240, el.clientWidth), H = 220, m = { t: 20, r: 4, b: 22, l: 4 };
+  const x = d3.scaleBand().domain(rows.map((d) => d.month)).range([m.l, W - m.r]).padding(0.25);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.value) || 1]).range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+    .attr('role', 'img').attr('aria-label', 'Value sold each month by ' + r.name);
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', H - m.b).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)');
+  const g = svg.selectAll('g.bar').data(rows).join('g').attr('class', 'bar');
+  g.append('rect').attr('x', (d) => x(d.month)).attr('width', x.bandwidth())
+    .attr('y', (d) => y(d.value)).attr('height', (d) => (H - m.b) - y(d.value)).attr('rx', 3)
+    .style('fill', dash.colors[0]);
+  g.append('text').attr('x', (d) => x(d.month) + x.bandwidth() / 2).attr('y', (d) => y(d.value) - 5)
+    .attr('text-anchor', 'middle').text((d) => d.value ? short(d.value) : '');
+  g.append('text').attr('x', (d) => x(d.month) + x.bandwidth() / 2).attr('y', H - 6)
+    .attr('text-anchor', 'middle').text((d) => MONTHS[+d.month.slice(5, 7) - 1]);
+  const tip = tipFor(el);
+  g.on('pointermove', (ev, d) => showTip(tip, el, ev, `${monthLabel(d.month)}: ${money(d.value)} in ${jobsTxt(d.jobs)}`))
+   .on('pointerleave', () => tip.style('display', 'none'));
+});
+
+dash.draw('repMix', (el) => {
+  const st = repStats(), r = currentRep(st);
+  const row = (label, a, b, share) => {
+    const w = document.createElement('div'); w.className = 'mix-row';
+    const l = document.createElement('div'); l.className = 'mix-label';
+    const la = document.createElement('span'); const ba = document.createElement('b'); ba.textContent = r.n ? pct(share) : '—'; la.append(ba, ' ' + a);
+    const lb = document.createElement('span'); const bb = document.createElement('b'); bb.textContent = r.n ? pct(1 - share) : '—'; lb.append(bb, ' ' + b);
+    l.append(la, lb);
+    const bar = document.createElement('div'); bar.className = 'mix-bar'; bar.setAttribute('role', 'img');
+    bar.setAttribute('aria-label', label + ': ' + pct(share) + ' ' + a + ', ' + pct(1 - share) + ' ' + b);
+    const s1 = document.createElement('span'); s1.style.width = (r.n ? share * 100 : 0) + '%';
+    const s2 = document.createElement('span'); s2.style.width = (r.n ? (1 - share) * 100 : 0) + '%';
+    bar.append(s1, s2); w.append(l, bar); return w;
+  };
+  el.replaceChildren(
+    row('Paid by', 'insurance', 'customer', r.insurance),
+    row('Job type', 'rebuild', 'repair', r.rebuild),
+    row('Market', 'residential', 'commercial', r.residential),
+  );
+});
+
+dash.draw('repJobs', (tb) => {
+  const st = repStats(), r = currentRep(st);
+  tb.replaceChildren();
+  if (!r.jobs.length) { const td = tb.insertRow().insertCell(); td.colSpan = 9; td.className = 'nr-msg'; td.textContent = 'No jobs for ' + r.name + ' with these filters.'; return; }
+  for (const x of r.jobs) {
+    const tr = tb.insertRow();
+    const cell = (t, cls) => { const td = tr.insertCell(); if (cls) td.className = cls; td.textContent = t; };
+    cell(x.job); cell(x.city); cell(x.market); cell(x.job_type); cell(x.paid_by);
+    const tdE = tr.insertCell(); const pill = document.createElement('span');
+    pill.className = 'nr-pill' + (x.stage === 'Completed' ? ' ok' : ''); pill.textContent = x.stage; tdE.append(pill);
+    cell(money(+x.value), 'num'); cell(money(+x.collected), 'num'); cell(fmtDate(x.sale_date));
+  }
+});
+
+dash.draw('repTable', (tb) => {
+  const st = repStats(), cur = currentRep(st);
+  tb.replaceChildren();
+  for (const r of st) {
+    const tr = tb.insertRow(); if (r.name === cur.name) tr.className = 'on';
+    const who = tr.insertCell(); const wc = document.createElement('div'); wc.className = 'rep-cell';
+    wc.append(photo(r.name, ''), r.name); who.append(wc);
+    const cell = (t) => { const td = tr.insertCell(); td.className = 'num'; td.textContent = t; };
+    cell(money(r.sold)); cell(r.n); cell(r.n ? money(r.avg) : '—'); cell(r.insp);
+    cell(r.insp ? pct(r.close) : '—'); cell(r.n ? pct(r.insurance) : '—'); cell(money(r.collected));
+    tr.addEventListener('click', () => { selectRep(r.name); document.getElementById('rep-report')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   }
 });
 
