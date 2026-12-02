@@ -581,6 +581,13 @@ function photo(name, cls) {
   return img;
 }
 
+function scrollToReport() {
+  const el = document.getElementById('rep-report');
+  if (!el) return;
+  const bar = document.querySelector('.appbar');
+  const offset = (bar ? bar.getBoundingClientRect().height : 0) + 12;
+  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: 'smooth' });
+}
 let selectedRep = null;
 const monthLabel = (m) => MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
 
@@ -653,7 +660,7 @@ dash.draw('repGrid', (el) => {
     info.append(nm, rl, stats, bar);
     const rank = document.createElement('span'); rank.className = 'rep-rank' + (i === 0 && r.sold ? ' top' : ''); rank.textContent = '#' + (i + 1);
     b.append(photo(r.name, 'rep-photo'), info, rank);
-    b.addEventListener('click', () => { selectRep(r.name); document.getElementById('rep-report')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    b.addEventListener('click', () => { selectRep(r.name); scrollToReport(); });
     return b;
   }));
 });
@@ -762,7 +769,7 @@ dash.draw('repTable', (tb) => {
     const cell = (t) => { const td = tr.insertCell(); td.className = 'num'; td.textContent = t; };
     cell(money(r.sold)); cell(r.n); cell(r.n ? money(r.avg) : '—'); cell(r.insp);
     cell(r.insp ? pct(r.close) : '—'); cell(r.n ? pct(r.insurance) : '—'); cell(money(r.collected));
-    tr.addEventListener('click', () => { selectRep(r.name); document.getElementById('rep-report')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    tr.addEventListener('click', () => { selectRep(r.name); scrollToReport(); });
   }
 });
 
