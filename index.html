@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Rüf Production</title>
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -13,6 +13,14 @@
 --font-anthropic-sans:Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--font-anthropic-serif:Lato,-apple-system,sans-serif;
 --cds-font-size-caption:13px;--cds-font-size-body:16px;--cds-font-size-heading:18px;--cds-font-size-title:30px;--cds-font-weight-medium:500;
 --cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:16px;--cds-gap-lg:24px;--cds-pad-xs:6px;--cds-pad-sm:10px;--cds-pad-lg:18px;--cds-radius:10px}
+@media (prefers-color-scheme:dark){:root{--color-fg:#F0EEEA;--color-fg-muted:#A8A49D;--color-bg:#1A1917;--color-panel:#24221F;--color-border-line:#3A3732;--color-ok:#4CC35E;--color-warn:#F0A458;--color-bad:#f0756a;
+--series-1:#FC6F2C;--cds-chart-axis:#4a4944;--cds-text-secondary:#A8A49D;--cds-surface-popover:#2E2C28;--cds-border:#3A3732;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.4)}
+.brand{background:#fff;border-radius:8px;padding:4px 8px}
+.login-card .brand{background:#fff;border-radius:10px;padding:10px 14px;margin:0 auto 10px;max-width:290px}
+.nav a.active{background:rgba(252,111,44,.16);color:#FF8A50}
+.login{background:linear-gradient(160deg,#0F0E0D 0%,#0F0E0D 45%,#1A1917 45%)}
+.field input{background:#1A1917}
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans)}
