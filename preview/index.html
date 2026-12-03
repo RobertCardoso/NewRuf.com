@@ -125,7 +125,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 .phase-tab{font:inherit;font-size:14px;border:1px solid var(--color-border-line);background:none;color:var(--color-fg);border-radius:999px;padding:7px 14px;cursor:pointer}
 .phase-tab.on{background:var(--series-1);border-color:var(--series-1);color:#fff;font-weight:600}
 .phase-tab .cnt{opacity:.75;margin-left:4px}
-.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px;min-height:60px}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:14px;min-height:60px}
 .photo-grid button{all:unset;cursor:pointer;display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--color-border-line);position:relative}
 .photo-grid button:focus-visible{outline:2px solid var(--series-1);outline-offset:2px}
 .photo-grid img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1105,7 +1105,7 @@ dash.draw('jobPhotos', (el) => {
   }
   el.replaceChildren(...list.map((p, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Open photo ' + (i + 1));
-    const im = document.createElement('img'); im.src = p.thumb; im.alt = 'Job photo ' + (i + 1); im.loading = 'lazy';
+    const im = document.createElement('img'); im.src = p.thumb; im.alt = 'Job photo ' + (i + 1);
     b.append(im);
     if (p.mine) b.append(Object.assign(document.createElement('span'), { className: 'mine', textContent: 'ADDED' }));
     b.addEventListener('click', () => openLightbox(list, i));
