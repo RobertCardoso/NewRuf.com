@@ -98,6 +98,9 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 .rep-cell img{width:26px;height:26px;border-radius:50%;background:#FFE3D4}
 :root .nr-row .nr-sec{min-width:0}
 
+
+.nr-h2{font-size:var(--cds-font-size-heading);font-weight:700;margin:0 0 var(--cds-gap-sm)}
+.nr-card.accent{border-left:4px solid var(--series-1)}
 .rep-only{display:none}
 .role-rep .rep-only{display:inline}
 .role-rep .admin-only{display:none!important}
@@ -201,6 +204,13 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
         <option>Customer</option>
       </select>
     </label>
+    <label>Contract
+      <select class="dash-select" data-filter="contract" aria-label="Contract">
+        <option value="">All</option>
+        <option value="Contingency">Contingency only</option>
+        <option value="Construction">Construction signed</option>
+      </select>
+    </label>
     <button type="button" class="nr-reset" data-reset>Clear filters</button>
   </div>
 
@@ -226,6 +236,9 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
       <span class="nr-sub"><span class="dash-skeleton" data-draw="k-due" data-source="kpis" data-field="due" data-row="0">—</span> still due</span>
     </div>
   </div>
+
+  <h2 class="nr-h2" id="contracts-title">Contracts</h2>
+  <div class="nr-kpis" id="contracts" data-draw="contractCards"></div>
 
   <div class="nr-row">
     <section class="nr-card nr-sec" id="stages">
@@ -258,6 +271,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
           <th data-field="market">Market</th>
           <th data-field="job_type">Type</th>
           <th data-field="paid_by">Paid by</th>
+          <th data-field="contract">Contract</th>
           <th data-field="stage">Stage</th>
           <th class="num" data-field="value">Value</th>
           <th class="num" data-field="collected">Collected</th>
@@ -296,6 +310,13 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
         <option value="">All</option><option>Insurance</option><option>Customer</option>
       </select>
     </label>
+    <label>Contract
+      <select class="dash-select" data-filter="contract" aria-label="Contract">
+        <option value="">All</option>
+        <option value="Contingency">Contingency only</option>
+        <option value="Construction">Construction signed</option>
+      </select>
+    </label>
     <button type="button" class="nr-reset" data-reset>Clear filters</button>
   </div>
 
@@ -329,6 +350,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
           <label class="field">Market<select class="dash-select" name="market"><option>Residential</option><option>Commercial</option></select></label>
           <label class="field">Job type<select class="dash-select" name="job_type"><option value="Repair">Repair</option><option value="Rebuild">Rebuild</option></select></label>
           <label class="field">Paid by<select class="dash-select" name="paid_by"><option>Customer</option><option>Insurance</option></select></label>
+          <label class="field">Contract signed<select class="dash-select" name="contract"><option value="Construction">Construction contract</option><option value="Contingency">Contingency (waiting on insurance)</option></select></label>
           <label class="field">Stage<select class="dash-select" name="stage"><option>Sold</option><option>Awaiting insurance</option><option>Scheduled</option><option>In progress</option><option>Completed</option></select></label>
           <label class="field">Job value ($)<input name="value" type="number" min="0" step="100" required></label>
           <label class="field">Collected so far ($)<input name="collected" type="number" min="0" step="100" value="0"></label>
@@ -345,7 +367,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
       <div class="nr-scroll">
         <table>
           <thead><tr>
-            <th>Job</th><th>City</th><th>Market</th><th>Type</th><th>Paid by</th><th>Stage</th>
+            <th>Job</th><th>City</th><th>Market</th><th>Type</th><th>Paid by</th><th>Contract</th><th>Stage</th>
             <th class="num">Value</th><th class="num">Collected</th><th>Sold on</th>
           </tr></thead>
           <tbody data-draw="repJobs"></tbody>
@@ -360,7 +382,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
       <table class="rep-table">
         <thead><tr>
           <th>Rep</th><th class="num">Sold</th><th class="num">Jobs</th><th class="num">Avg job</th>
-          <th class="num">Inspections</th><th class="num">Close rate</th><th class="num">Insurance</th><th class="num">Collected</th>
+          <th class="num">Inspections</th><th class="num">Close rate</th><th class="num">Contingency</th><th class="num">Construction</th><th class="num">Insurance</th><th class="num">Collected</th>
         </tr></thead>
         <tbody data-draw="repTable"></tbody>
       </table>
@@ -378,10 +400,11 @@ try {
   const added = JSON.parse(localStorage.getItem('nr-added-jobs') || '[]');
   if (Array.isArray(added)) DATA.jobs.push(...added.filter((r) => r && r.job && r.rep));
 } catch (e) {}
+DATA.jobs.forEach((j) => { if (!j.contract) j.contract = j.stage === 'Awaiting insurance' ? 'Contingency' : 'Construction'; });
 window.CURRENT = { role: 'admin', rep: null };
 const dash = (() => {
   const calcs = {}, draws = {};
-  let params = { market: '', job_type: '', paid_by: '', period: '' };
+  let params = { market: '', job_type: '', paid_by: '', period: '', contract: '' };
   const colors = ['var(--series-1)'];
   function data(id) {
     if (DATA[id]) { const d = DATA[id]; return { status: 'ok', data: d, columns: Object.keys(d[0] || {}) }; }
@@ -403,7 +426,7 @@ const dash = (() => {
     params: () => ({ ...params }),
     setParams: (p) => { params = { ...params, ...p }; runAll(); },
     redraw: runAll,
-    resetParams: () => { params = { market: '', job_type: '', paid_by: '', period: '' }; runAll(); },
+    resetParams: () => { params = { market: '', job_type: '', paid_by: '', period: '', contract: '' }; runAll(); },
   };
 })();
 
@@ -411,7 +434,7 @@ const dash = (() => {
 const money = d3.format('$,.0f');
 const short = (v) => v >= 1e6 ? '$' + (v / 1e6).toFixed(2).replace(/0$/, '') + 'M' : v >= 1000 ? '$' + Math.round(v / 1000) + 'K' : '$' + v;
 const jobsTxt = (n) => n === 1 ? '1 job' : n + ' jobs';
-const FILTERS = ['market', 'job_type', 'paid_by'];
+const FILTERS = ['market', 'job_type', 'paid_by', 'contract'];
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 dash.calc('kpis', {
@@ -420,7 +443,7 @@ dash.calc('kpis', {
   description: 'Sums of value and collected across the jobs that match the filters; "open" is every job not yet Completed.',
   fn: (allJobs) => {
     const p = dash.params();
-    const jobs = allJobs.filter((r) => (!p.market || r.market === p.market) && (!p.job_type || r.job_type === p.job_type) && (!p.paid_by || r.paid_by === p.paid_by));
+    const jobs = allJobs.filter((r) => (!p.market || r.market === p.market) && (!p.job_type || r.job_type === p.job_type) && (!p.paid_by || r.paid_by === p.paid_by) && (!p.contract || r.contract === p.contract));
     const open = jobs.filter((r) => r.stage !== 'Completed');
     const done = jobs.filter((r) => r.stage === 'Completed');
     const total = d3.sum(jobs, (r) => +r.value);
@@ -440,7 +463,7 @@ dash.calc('byStage', {
   description: 'Number of jobs and total value in each stage, for the jobs that match the filters.',
   fn: (allJobs) => {
     const p = dash.params();
-    const jobs = allJobs.filter((r) => (!p.market || r.market === p.market) && (!p.job_type || r.job_type === p.job_type) && (!p.paid_by || r.paid_by === p.paid_by));
+    const jobs = allJobs.filter((r) => (!p.market || r.market === p.market) && (!p.job_type || r.job_type === p.job_type) && (!p.paid_by || r.paid_by === p.paid_by) && (!p.contract || r.contract === p.contract));
     return ['Sold','Awaiting insurance','Scheduled','In progress','Completed'].map((stage) => {
     const g = jobs.filter((r) => r.stage === stage);
     return { stage, jobs: g.length, value: d3.sum(g, (r) => +r.value) };
@@ -454,7 +477,7 @@ dash.calc('byMonth', {
   description: 'Total job value by month of sale, for the jobs that match the filters.',
   fn: (allJobs) => {
     const p = dash.params();
-    const jobs = allJobs.filter((r) => (!p.market || r.market === p.market) && (!p.job_type || r.job_type === p.job_type) && (!p.paid_by || r.paid_by === p.paid_by));
+    const jobs = allJobs.filter((r) => (!p.market || r.market === p.market) && (!p.job_type || r.job_type === p.job_type) && (!p.paid_by || r.paid_by === p.paid_by) && (!p.contract || r.contract === p.contract));
     return d3.rollups(jobs, (g) => ({ jobs: g.length, value: d3.sum(g, (r) => +r.value) }), (r) => String(r.sale_date).slice(0, 7))
     .sort((a, b) => a[0] < b[0] ? -1 : 1)
     .map(([mes, x]) => ({ month: mes, jobs: x.jobs, value: x.value }));
@@ -559,7 +582,7 @@ document.querySelectorAll('[data-filter]').forEach((sel) => {
   sel.addEventListener('change', () => { dash.setParams({ [sel.dataset.filter]: sel.value }); syncFilters(); });
 });
 document.querySelectorAll('[data-reset]').forEach((btn) => btn.addEventListener('click', () => {
-  dash.setParams({ market: '', job_type: '', paid_by: '', period: '' });
+  dash.setParams({ market: '', job_type: '', paid_by: '', period: '', contract: '' });
   syncFilters();
 }));
 syncFilters();
@@ -577,7 +600,7 @@ const fmtDate = (s) => {
 dash.draw('jobsTable', (tb) => {
   const d = dash.data('jobs');
   tb.replaceChildren();
-  const msg = (text) => { const td = tb.insertRow().insertCell(); td.colSpan = 10; td.className = 'nr-msg'; td.textContent = text; };
+  const msg = (text) => { const td = tb.insertRow().insertCell(); td.colSpan = 11; td.className = 'nr-msg'; td.textContent = text; };
   if (d.status !== 'ok') { msg(d.status === 'error' ? 'Could not load jobs.' : '—'); return; }
   const p = dash.params();
   const rows = d.data.filter((r) => (!stageFilter || r.stage === stageFilter) && FILTERS.every((f) => !p[f] || r[f] === p[f]));
@@ -585,7 +608,7 @@ dash.draw('jobsTable', (tb) => {
   for (const r of rows) {
     const tr = tb.insertRow();
     const cell = (text, cls) => { const td = tr.insertCell(); if (cls) td.className = cls; td.textContent = text; return td; };
-    cell(r.job); cell(r.city); cell(r.market); cell(r.job_type); cell(r.paid_by);
+    cell(r.job); cell(r.city); cell(r.market); cell(r.job_type); cell(r.paid_by); cell(r.contract);
     const tdE = tr.insertCell(); const pill = document.createElement('span');
     pill.className = 'nr-pill' + (r.stage === 'Completed' ? ' ok' : ''); pill.textContent = r.stage; tdE.append(pill);
     cell(money(+r.value), 'num'); cell(money(+r.collected), 'num');
@@ -661,6 +684,7 @@ function repStats() {
       insp, close: insp ? Math.min(1, mine.length / insp) : 0,
       insurance: mine.length ? mine.filter((r) => r.paid_by === 'Insurance').length / mine.length : 0,
       rebuild: mine.length ? mine.filter((r) => r.job_type === 'Rebuild').length / mine.length : 0,
+      ct: contractStats(mine),
       residential: mine.length ? mine.filter((r) => r.market === 'Residential').length / mine.length : 0,
     };
   }).sort((a, b) => b.sold - a.sold);
@@ -746,6 +770,8 @@ dash.draw('repKpis', (el) => {
     card('Average job', r.n ? money(r.avg) : '—', Math.round(r.rebuild * 100) + '% rebuilds'),
     card('Close rate', r.insp ? pct(r.close) : '—', r.n + ' closed of ' + r.insp + ' inspections'),
     card('Collected', money(r.collected), money(r.sold - r.collected) + ' still due'),
+    card('Contingency contracts', String(r.ct.nCont), r.ct.nWaiting + ' waiting on insurance'),
+    card('Construction contracts', String(r.ct.nCons), money(r.ct.vCons) + ' signed'),
   );
 });
 
@@ -801,12 +827,12 @@ dash.draw('repMix', (el) => {
 dash.draw('repJobs', (tb) => {
   const st = repStats(), r = currentRep(st);
   tb.replaceChildren();
-  if (!r.jobs.length) { const td = tb.insertRow().insertCell(); td.colSpan = 9; td.className = 'nr-msg'; td.textContent = 'No jobs for ' + r.name + ' with these filters.'; return; }
+  if (!r.jobs.length) { const td = tb.insertRow().insertCell(); td.colSpan = 10; td.className = 'nr-msg'; td.textContent = 'No jobs for ' + r.name + ' with these filters.'; return; }
   for (const x of r.jobs) {
     const tr = tb.insertRow();
     const cell = (t, cls) => { const td = tr.insertCell(); if (cls) td.className = cls; td.textContent = t; };
     cell(x.job); if (x.added) { const n = document.createElement('span'); n.className = 'new-pill'; n.textContent = 'NEW'; tr.cells[0].append(n); }
-    cell(x.city); cell(x.market); cell(x.job_type); cell(x.paid_by);
+    cell(x.city); cell(x.market); cell(x.job_type); cell(x.paid_by); cell(x.contract);
     const tdE = tr.insertCell(); const pill = document.createElement('span');
     pill.className = 'nr-pill' + (x.stage === 'Completed' ? ' ok' : ''); pill.textContent = x.stage; tdE.append(pill);
     cell(money(+x.value), 'num'); cell(money(+x.collected), 'num'); cell(fmtDate(x.sale_date));
@@ -822,9 +848,40 @@ dash.draw('repTable', (tb) => {
     wc.append(photo(r.name, ''), r.name); who.append(wc);
     const cell = (t) => { const td = tr.insertCell(); td.className = 'num'; td.textContent = t; };
     cell(money(r.sold)); cell(r.n); cell(r.n ? money(r.avg) : '—'); cell(r.insp);
-    cell(r.insp ? pct(r.close) : '—'); cell(r.n ? pct(r.insurance) : '—'); cell(money(r.collected));
+    cell(r.insp ? pct(r.close) : '—'); cell(r.ct.nCont); cell(r.ct.nCons); cell(r.n ? pct(r.insurance) : '—'); cell(money(r.collected));
     tr.addEventListener('click', () => { selectRep(r.name); scrollToReport(); });
   }
+});
+
+// ---------- contracts ----------
+function contractStats(jobs) {
+  const ins = jobs.filter((r) => r.paid_by === 'Insurance');
+  const waiting = ins.filter((r) => r.contract === 'Contingency');
+  const cons = jobs.filter((r) => r.contract === 'Construction');
+  const insCons = ins.filter((r) => r.contract === 'Construction');
+  return {
+    nCont: ins.length, vCont: d3.sum(ins, (r) => +r.value), nWaiting: waiting.length, vWaiting: d3.sum(waiting, (r) => +r.value),
+    nCons: cons.length, vCons: d3.sum(cons, (r) => +r.value),
+    conv: ins.length ? insCons.length / ins.length : null, nInsCons: insCons.length,
+  };
+}
+function statCard(label, value, sub, accent) {
+  const c = document.createElement('div'); c.className = 'nr-card' + (accent ? ' accent' : '');
+  const h = document.createElement('h2'); h.textContent = label;
+  const v = document.createElement('span'); v.className = 'nr-big'; v.textContent = value;
+  const s2 = document.createElement('span'); s2.className = 'nr-sub'; s2.textContent = sub;
+  c.append(h, v, s2); return c;
+}
+dash.draw('contractCards', (el) => {
+  const p = dash.params();
+  const jobs = DATA.jobs.filter((r) => FILTERS.every((f) => !p[f] || r[f] === p[f]));
+  const c = contractStats(jobs);
+  el.replaceChildren(
+    statCard('Contingency contracts', String(c.nCont), money(c.vCont) + ' · insurance jobs signed', true),
+    statCard('Waiting on insurance', String(c.nWaiting), money(c.vWaiting) + ' not yet approved', true),
+    statCard('Construction contracts', String(c.nCons), money(c.vCons) + ' signed to build', true),
+    statCard('Contingency → construction', c.conv === null ? '—' : pct(c.conv), c.nInsCons + ' of ' + c.nCont + ' converted', true),
+  );
 });
 
 // ---------- add job ----------
@@ -845,6 +902,7 @@ dash.draw('repTable', (tb) => {
   }
   function close() { form.hidden = true; btn.hidden = false; }
   btn.addEventListener('click', open);
+  form.contract.addEventListener('change', () => { if (form.contract.value === 'Contingency') { form.paid_by.value = 'Insurance'; form.stage.value = 'Awaiting insurance'; } });
   document.getElementById('addCancel').addEventListener('click', close);
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
@@ -853,11 +911,16 @@ dash.draw('repTable', (tb) => {
     if (!(value > 0)) { msg.textContent = 'Enter the job value.'; return; }
     if (collected > value) { msg.textContent = 'Collected can’t be more than the job value.'; return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.sale_date.value)) { msg.textContent = 'Pick the date the job was sold.'; return; }
+    const contract = f.contract.value;
+    if (contract === 'Contingency' && f.paid_by.value !== 'Insurance') { msg.textContent = 'A contingency contract is only for insurance jobs. Set “Paid by” to Insurance.'; return; }
+    let stage = f.stage.value;
+    if (contract === 'Contingency') stage = 'Awaiting insurance';
+    else if (stage === 'Awaiting insurance') stage = 'Sold';
     const nums = DATA.jobs.map((j) => +String(j.job).replace(/\D/g, '')).filter((n) => n > 0);
     const job = {
       job: 'NR-' + (Math.max(1000, ...nums) + 1),
       customer: f.customer.value.trim(), address: f.address.value.trim(), city: f.city.value.trim(),
-      market: f.market.value, job_type: f.job_type.value, paid_by: f.paid_by.value, stage: f.stage.value,
+      market: f.market.value, job_type: f.job_type.value, paid_by: f.paid_by.value, stage, contract,
       value, collected, sale_date: f.sale_date.value, crew: '',
       rep: CURRENT.rep ? CURRENT.rep.name : repSel.value, added: true,
     };
