@@ -214,6 +214,10 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
     <button type="button" class="nr-reset" data-reset>Clear filters</button>
   </div>
 
+  <h2 class="nr-h2" id="contracts-title">Contracts</h2>
+  <div class="nr-kpis" id="contracts" data-draw="contractCards"></div>
+
+  <h2 class="nr-h2" id="totals-title">Sales</h2>
   <div class="nr-kpis" id="totals">
     <div class="nr-card" id="card-sold">
       <h2>Sold (Jun–Nov 2026)</h2>
@@ -236,9 +240,6 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
       <span class="nr-sub"><span class="dash-skeleton" data-draw="k-due" data-source="kpis" data-field="due" data-row="0">—</span> still due</span>
     </div>
   </div>
-
-  <h2 class="nr-h2" id="contracts-title">Contracts</h2>
-  <div class="nr-kpis" id="contracts" data-draw="contractCards"></div>
 
   <div class="nr-row">
     <section class="nr-card nr-sec" id="stages">
@@ -381,8 +382,8 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
     <div class="nr-scroll">
       <table class="rep-table">
         <thead><tr>
-          <th>Rep</th><th class="num">Sold</th><th class="num">Jobs</th><th class="num">Avg job</th>
-          <th class="num">Inspections</th><th class="num">Close rate</th><th class="num">Contingency</th><th class="num">Construction</th><th class="num">Insurance</th><th class="num">Collected</th>
+          <th>Rep</th><th class="num">Contingency</th><th class="num">Construction</th><th class="num">Sold</th><th class="num">Jobs</th><th class="num">Avg job</th>
+          <th class="num">Inspections</th><th class="num">Close rate</th><th class="num">Insurance</th><th class="num">Collected</th>
         </tr></thead>
         <tbody data-draw="repTable"></tbody>
       </table>
@@ -766,12 +767,12 @@ dash.draw('repKpis', (el) => {
     c.append(h, v, s); return c;
   };
   el.replaceChildren(
+    card('Contingency contracts', String(r.ct.nCont), r.ct.nWaiting + ' waiting on insurance'),
+    card('Construction contracts', String(r.ct.nCons), money(r.ct.vCons) + ' signed'),
     card('Sold', money(r.sold), CURRENT.rep ? jobsTxt(r.n) : jobsTxt(r.n) + ' · #' + rank + ' of ' + st.length),
     card('Average job', r.n ? money(r.avg) : '—', Math.round(r.rebuild * 100) + '% rebuilds'),
     card('Close rate', r.insp ? pct(r.close) : '—', r.n + ' closed of ' + r.insp + ' inspections'),
     card('Collected', money(r.collected), money(r.sold - r.collected) + ' still due'),
-    card('Contingency contracts', String(r.ct.nCont), r.ct.nWaiting + ' waiting on insurance'),
-    card('Construction contracts', String(r.ct.nCons), money(r.ct.vCons) + ' signed'),
   );
 });
 
@@ -847,8 +848,8 @@ dash.draw('repTable', (tb) => {
     const who = tr.insertCell(); const wc = document.createElement('div'); wc.className = 'rep-cell';
     wc.append(photo(r.name, ''), r.name); who.append(wc);
     const cell = (t) => { const td = tr.insertCell(); td.className = 'num'; td.textContent = t; };
-    cell(money(r.sold)); cell(r.n); cell(r.n ? money(r.avg) : '—'); cell(r.insp);
-    cell(r.insp ? pct(r.close) : '—'); cell(r.ct.nCont); cell(r.ct.nCons); cell(r.n ? pct(r.insurance) : '—'); cell(money(r.collected));
+    cell(r.ct.nCont); cell(r.ct.nCons); cell(money(r.sold)); cell(r.n); cell(r.n ? money(r.avg) : '—'); cell(r.insp);
+    cell(r.insp ? pct(r.close) : '—'); cell(r.n ? pct(r.insurance) : '—'); cell(money(r.collected));
     tr.addEventListener('click', () => { selectRep(r.name); scrollToReport(); });
   }
 });
