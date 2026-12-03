@@ -101,6 +101,48 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 
 .nr-h2{font-size:var(--cds-font-size-heading);font-weight:700;margin:0 0 var(--cds-gap-sm)}
 .nr-card.accent{border-left:4px solid var(--series-1)}
+
+.back-btn{margin:0 0 14px}
+.job-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
+.job-head h1{margin:0}
+.job-addr{color:var(--color-fg-muted);margin:0 0 var(--cds-gap-lg)}
+.job-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--cds-gap-md);margin-bottom:var(--cds-gap-lg)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px;margin:0}
+.kv dt{color:var(--color-fg-muted)}
+.kv dd{margin:0;font-weight:600;text-align:right;min-width:0}
+.kv .rep-cell{justify-content:flex-end}
+.money-bar{height:10px;border-radius:5px;background:var(--color-border-line);overflow:hidden;margin:12px 0 6px}
+.money-bar span{display:block;height:100%;background:var(--color-ok)}
+.steps{display:flex;gap:0;margin:6px 0 0;padding:0;list-style:none;counter-reset:st}
+.steps li{flex:1;text-align:center;font-size:11px;color:var(--color-fg-muted);position:relative;padding-top:26px}
+.steps li::before{content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:var(--color-border-line);z-index:1}
+.steps li::after{content:'';position:absolute;top:12px;left:-50%;width:100%;height:2px;background:var(--color-border-line)}
+.steps li:first-child::after{display:none}
+.steps li.done::before,.steps li.done::after,.steps li.now::after{background:var(--series-1)}
+.steps li.now::before{background:var(--series-1);box-shadow:0 0 0 4px rgba(252,111,44,.25)}
+.steps li.now{color:var(--color-fg);font-weight:700}
+.phase-tabs{display:flex;gap:6px;margin:4px 0 14px;flex-wrap:wrap}
+.phase-tab{font:inherit;font-size:14px;border:1px solid var(--color-border-line);background:none;color:var(--color-fg);border-radius:999px;padding:7px 14px;cursor:pointer}
+.phase-tab.on{background:var(--series-1);border-color:var(--series-1);color:#fff;font-weight:600}
+.phase-tab .cnt{opacity:.75;margin-left:4px}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:14px;min-height:60px}
+.photo-grid button{all:unset;cursor:pointer;display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--color-border-line);position:relative}
+.photo-grid button:focus-visible{outline:2px solid var(--series-1);outline-offset:2px}
+.photo-grid img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-grid .mine{position:absolute;bottom:6px;left:6px;font-size:10px;font-weight:700;color:#fff;background:var(--series-1);border-radius:999px;padding:1px 7px}
+.photo-empty{grid-column:1/-1;color:var(--color-fg-muted);font-size:14px;padding:18px;border:1px dashed var(--color-border-line);border-radius:8px;text-align:center}
+.add-photo{display:inline-flex;align-items:center;cursor:pointer}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+.lightbox[hidden]{display:none}
+.lightbox img{max-width:94vw;max-height:78vh;border-radius:6px}
+.lb-close{position:absolute;top:10px;right:14px;font-size:34px;background:none;border:0;color:#fff;cursor:pointer;line-height:1}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:44px;background:rgba(0,0,0,.35);border:0;color:#fff;cursor:pointer;width:48px;height:64px;border-radius:8px}
+.lb-prev{left:8px}.lb-next{right:8px}
+.lb-bar{position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px;color:#fff;font-size:14px}
+.lb-del{color:#fff;border-color:rgba(255,255,255,.4)}
+tr.clickable{cursor:pointer}
+tr.clickable:hover td{background:var(--color-bg)}
+tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .rep-only{display:none}
 .role-rep .rep-only{display:inline}
 .role-rep .admin-only{display:none!important}
@@ -285,6 +327,29 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
   </section>
 </section>
 
+<section class="nr-tab" id="tab-job" hidden>
+  <button type="button" class="linkbtn back-btn" id="jobBack">← Back</button>
+  <div data-draw="jobView"></div>
+
+  <section class="nr-card nr-sec" id="job-photos">
+    <div class="nr-tablebar">
+      <h2>Photos</h2>
+      <span class="nr-sub">Tap a photo to open it</span>
+    </div>
+    <div class="phase-tabs" role="tablist">
+      <button type="button" class="phase-tab on" data-phase="before" role="tab">Before</button>
+      <button type="button" class="phase-tab" data-phase="process" role="tab">In progress</button>
+      <button type="button" class="phase-tab" data-phase="after" role="tab">Finished</button>
+    </div>
+    <div class="photo-grid" data-draw="jobPhotos"></div>
+    <label class="primary add-btn add-photo">
+      + Add photos
+      <input type="file" id="photoInput" accept="image/*" multiple hidden>
+    </label>
+    <p class="demo">Demo: photos you add are saved only in this browser. Sample photos from Unsplash.</p>
+  </section>
+</section>
+
 <section class="nr-tab" id="tab-reps" hidden>
   <h1><span class="admin-only">Sales reps</span><span class="rep-only">My dashboard</span></h1>
   <p class="nr-lead" data-draw="repLead">—</p>
@@ -393,6 +458,13 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 </div>
 </div>
 </div>
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">‹</button>
+  <img id="lbImg" alt="">
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Next photo">›</button>
+  <div class="lb-bar"><span id="lbCap"></span><button type="button" class="linkbtn lb-del" id="lbDel">Delete photo</button></div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 
@@ -402,6 +474,16 @@ try {
   if (Array.isArray(added)) DATA.jobs.push(...added.filter((r) => r && r.job && r.rep));
 } catch (e) {}
 DATA.jobs.forEach((j) => { if (!j.contract) j.contract = j.stage === 'Awaiting insurance' ? 'Contingency' : 'Construction'; });
+(function () {
+  const first = ['James','Maria','Robert','Linda','Michael','Patricia','David','Jennifer','Chris','Angela','Brian','Laura','Steven','Rachel','Mark','Nicole','Jason','Amy','Eric','Megan'];
+  const last = ['Walker','Garcia','Bennett','Reyes','Coleman','Hughes','Patel','Morales','Foster','Kim','Russell','Ortega','Hayes','Long','Price','Sanders','Wood','Bryant','Jenkins','Perry'];
+  const streets = ['Oak Ridge Dr','Cedar Bend Ln','Mesquite Trl','Limestone Way','Bluebonnet Ct','Pecan Valley Rd','Brushy Creek Dr','Hill Country Blvd','Live Oak St','Sunset Ridge Dr'];
+  DATA.jobs.forEach((j) => {
+    const n = +String(j.job).replace(/\D/g, '') || 0;
+    if (!j.customer) j.customer = first[n % first.length] + ' ' + last[(n * 7) % last.length];
+    if (!j.address) j.address = (100 + (n * 37) % 9800) + ' ' + streets[(n * 3) % streets.length];
+  });
+})();
 window.CURRENT = { role: 'admin', rep: null };
 const dash = (() => {
   const calcs = {}, draws = {};
@@ -599,6 +681,7 @@ const fmtDate = (s) => {
 };
 
 dash.draw('jobsTable', (tb) => {
+  tb.onclick = (ev) => { const tr = ev.target.closest('tr[data-job]'); if (tr) openJob(tr.dataset.job); };
   const d = dash.data('jobs');
   tb.replaceChildren();
   const msg = (text) => { const td = tb.insertRow().insertCell(); td.colSpan = 11; td.className = 'nr-msg'; td.textContent = text; };
@@ -607,7 +690,7 @@ dash.draw('jobsTable', (tb) => {
   const rows = d.data.filter((r) => (!stageFilter || r.stage === stageFilter) && FILTERS.every((f) => !p[f] || r[f] === p[f]));
   if (!rows.length) { msg('No jobs match these filters.'); return; }
   for (const r of rows) {
-    const tr = tb.insertRow();
+    const tr = tb.insertRow(); tr.className = 'clickable'; tr.dataset.job = r.job;
     const cell = (text, cls) => { const td = tr.insertCell(); if (cls) td.className = cls; td.textContent = text; return td; };
     cell(r.job); cell(r.city); cell(r.market); cell(r.job_type); cell(r.paid_by); cell(r.contract);
     const tdE = tr.insertCell(); const pill = document.createElement('span');
@@ -619,10 +702,12 @@ dash.draw('jobsTable', (tb) => {
 
 
 // ---------- tabs ----------
+let lastTab = 'production';
 function openTab(name) {
-  if (window.CURRENT && CURRENT.rep && name !== 'reps') name = 'reps';
+  if (window.CURRENT && CURRENT.rep && name !== 'reps' && name !== 'job') name = 'reps';
+  if (name !== 'job') lastTab = name;
   document.querySelectorAll('.nr-tab').forEach((t) => { t.hidden = t.id !== 'tab-' + name; });
-  document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.classList.toggle('active', a.dataset.tab === name));
+  document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.classList.toggle('active', a.dataset.tab === (name === 'job' ? lastTab : name)));
   requestAnimationFrame(() => dash.redraw());
 }
 document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.addEventListener('click', (ev) => {
@@ -631,6 +716,7 @@ document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.addEventListener(
   try { history.replaceState(null, '', '#' + a.dataset.tab); } catch (e) {}
 }));
 if (location.hash === '#reps') openTab('reps');
+const bootJob = (location.hash.match(/^#job\/(.+)$/) || [])[1];
 
 // ---------- sales reps ----------
 const pct = d3.format('.0%');
@@ -826,11 +912,12 @@ dash.draw('repMix', (el) => {
 });
 
 dash.draw('repJobs', (tb) => {
+  tb.onclick = (ev) => { const tr = ev.target.closest('tr[data-job]'); if (tr) openJob(tr.dataset.job); };
   const st = repStats(), r = currentRep(st);
   tb.replaceChildren();
   if (!r.jobs.length) { const td = tb.insertRow().insertCell(); td.colSpan = 10; td.className = 'nr-msg'; td.textContent = 'No jobs for ' + r.name + ' with these filters.'; return; }
   for (const x of r.jobs) {
-    const tr = tb.insertRow();
+    const tr = tb.insertRow(); tr.className = 'clickable'; tr.dataset.job = x.job;
     const cell = (t, cls) => { const td = tr.insertCell(); if (cls) td.className = cls; td.textContent = t; };
     cell(x.job); if (x.added) { const n = document.createElement('span'); n.className = 'new-pill'; n.textContent = 'NEW'; tr.cells[0].append(n); }
     cell(x.city); cell(x.market); cell(x.job_type); cell(x.paid_by); cell(x.contract);
@@ -883,6 +970,191 @@ dash.draw('contractCards', (el) => {
     statCard('Construction contracts', String(c.nCons), money(c.vCons) + ' signed to build', true),
     statCard('Contingency → construction', c.conv === null ? '—' : pct(c.conv), c.nInsCons + ' of ' + c.nCont + ' converted', true),
   );
+});
+
+// ---------- job page ----------
+const STAGES = ['Sold', 'Awaiting insurance', 'Scheduled', 'In progress', 'Completed'];
+const SAMPLE_PHOTOS = {
+  before: ['1782274951165-b88199bde548', '1770121703450-1e59387f694b', '1669215526577-c25a8f063677'],
+  process: ['1633759593085-1eaeb724fc88', '1635424824849-1b09bdcc55b1', '1635424709961-f3a150459ad4', '1635424709845-3a85ad5e1f5e'],
+  after: ['1755114203680-d39d95efa82c', '1710139323182-69622cad5c3b', '1755113717103-eceec858546a', '1590365876016-da05ac533e83'],
+};
+const unsplash = (id, w, h) => 'https://images.unsplash.com/photo-' + id + '?auto=format&q=70&w=' + w + (h ? '&h=' + h + '&fit=crop' : '');
+let openJobId = null, photoPhase = 'before', myPhotos = [];
+
+function samplePhotosFor(job) {
+  if (job.added) return [];
+  const n = +String(job.job).replace(/\D/g, '') || 0;
+  const step = STAGES.indexOf(job.stage);
+  const pick = (list, k) => Array.from({ length: Math.min(k, list.length) }, (_, i) => list[(n + i) % list.length]);
+  const out = [];
+  pick(SAMPLE_PHOTOS.before, 2 + n % 2).forEach((id) => out.push({ phase: 'before', id }));
+  if (step >= 3) pick(SAMPLE_PHOTOS.process, 2 + n % 3).forEach((id) => out.push({ phase: 'process', id }));
+  if (step >= 4) pick(SAMPLE_PHOTOS.after, 2 + n % 2).forEach((id) => out.push({ phase: 'after', id }));
+  return out.map((p) => ({ ...p, thumb: unsplash(p.id, 400, 300), full: unsplash(p.id, 1400), sample: true }));
+}
+
+// --- photo storage (this browser only) ---
+function photoDb() {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('no idb'));
+    const req = indexedDB.open('newruf-photos', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'key', autoIncrement: true });
+    req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error);
+  });
+}
+async function loadMyPhotos(job) {
+  try {
+    const db = await photoDb();
+    return await new Promise((res) => {
+      const out = []; const tx = db.transaction('photos'); const cur = tx.objectStore('photos').openCursor();
+      cur.onsuccess = () => { const c = cur.result; if (!c) return res(out); if (c.value.job === job) out.push(c.value); c.continue(); };
+      cur.onerror = () => res(out);
+    });
+  } catch (e) { return []; }
+}
+async function savePhoto(rec) {
+  const db = await photoDb();
+  return new Promise((res, rej) => { const tx = db.transaction('photos', 'readwrite'); tx.objectStore('photos').add(rec); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function deletePhoto(key) {
+  const db = await photoDb();
+  return new Promise((res) => { const tx = db.transaction('photos', 'readwrite'); tx.objectStore('photos').delete(key); tx.oncomplete = res; tx.onerror = res; });
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.78));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
+    img.src = url;
+  });
+}
+
+function canSee(job) { return !CURRENT.rep || job.rep === CURRENT.rep.name; }
+async function openJob(id) {
+  const job = DATA.jobs.find((j) => j.job === id);
+  if (!job || !canSee(job)) return;
+  openJobId = id; photoPhase = 'before';
+  myPhotos = await loadMyPhotos(id);
+  openTab('job');
+  window.scrollTo(0, 0);
+  try { history.replaceState(null, '', '#job/' + encodeURIComponent(id)); } catch (e) {}
+}
+function allPhotos() {
+  const job = DATA.jobs.find((j) => j.job === openJobId);
+  if (!job) return [];
+  return samplePhotosFor(job).concat(myPhotos.map((p) => ({ phase: p.phase, thumb: p.data, full: p.data, key: p.key, mine: true })));
+}
+
+dash.draw('jobView', (el) => {
+  const j = DATA.jobs.find((x) => x.job === openJobId);
+  if (!j) { el.textContent = ''; return; }
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const head = mk('div', 'job-head');
+  head.append(mk('h1', '', j.job));
+  const sp = mk('span', 'nr-pill' + (j.stage === 'Completed' ? ' ok' : ''), j.stage);
+  const cp = mk('span', 'nr-pill', j.contract + ' contract');
+  head.append(sp, cp);
+  if (j.added) head.append(mk('span', 'new-pill', 'NEW'));
+  const addr = mk('p', 'job-addr', j.customer + ' · ' + j.address + ', ' + j.city + ', TX');
+
+  // details card
+  const det = mk('section', 'nr-card nr-sec'); det.append(mk('h2', '', 'Details'));
+  const dl = mk('dl', 'kv');
+  const row = (k, v) => { dl.append(mk('dt', '', k)); const dd = mk('dd'); if (v instanceof Node) dd.append(v); else dd.textContent = v; dl.append(dd); };
+  const repBox = mk('span', 'rep-cell'); repBox.append(photo(j.rep, ''), j.rep);
+  row('Sales rep', repBox); row('Customer', j.customer); row('Market', j.market); row('Job type', j.job_type);
+  row('Paid by', j.paid_by); row('Contract', j.contract); row('Sold on', fmtDate(j.sale_date)); row('Crew', j.crew || 'Not assigned yet');
+  det.append(dl);
+
+  // money + progress card
+  const mon = mk('section', 'nr-card nr-sec'); mon.append(mk('h2', '', 'Money'));
+  const big = mk('span', 'nr-big', money(+j.value)); mon.append(big);
+  const bar = mk('div', 'money-bar'); const fill = mk('span'); fill.style.width = Math.min(100, 100 * (+j.collected) / (+j.value || 1)) + '%'; bar.append(fill);
+  mon.append(bar, mk('span', 'nr-sub', money(+j.collected) + ' collected · ' + money(+j.value - +j.collected) + ' still due'));
+  mon.append(mk('h2', '', 'Progress')); mon.lastChild.style.marginTop = '18px';
+  const ol = mk('ol', 'steps'); const now = STAGES.indexOf(j.stage);
+  STAGES.forEach((st, i) => {
+    if (st === 'Awaiting insurance' && j.paid_by !== 'Insurance') return;
+    ol.append(mk('li', i < now ? 'done' : i === now ? 'now' : '', st === 'Awaiting insurance' ? 'Insurance' : st));
+  });
+  mon.append(ol);
+
+  const grid = mk('div', 'job-grid'); grid.append(det, mon);
+  el.replaceChildren(head, addr, grid);
+});
+
+dash.draw('jobPhotos', (el) => {
+  const all = allPhotos();
+  document.querySelectorAll('.phase-tab').forEach((b) => {
+    const n = all.filter((p) => p.phase === b.dataset.phase).length;
+    b.classList.toggle('on', b.dataset.phase === photoPhase);
+    b.setAttribute('aria-selected', b.dataset.phase === photoPhase);
+    b.replaceChildren(b.dataset.phase === 'before' ? 'Before' : b.dataset.phase === 'process' ? 'In progress' : 'Finished',
+      Object.assign(document.createElement('span'), { className: 'cnt', textContent: '(' + n + ')' }));
+  });
+  const list = all.filter((p) => p.phase === photoPhase);
+  if (!list.length) {
+    el.replaceChildren(Object.assign(document.createElement('div'), { className: 'photo-empty', textContent: 'No photos here yet. Tap “+ Add photos” to take or upload some.' }));
+    return;
+  }
+  el.replaceChildren(...list.map((p, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Open photo ' + (i + 1));
+    const im = document.createElement('img'); im.src = p.thumb; im.alt = 'Job photo ' + (i + 1);
+    b.append(im);
+    if (p.mine) b.append(Object.assign(document.createElement('span'), { className: 'mine', textContent: 'ADDED' }));
+    b.addEventListener('click', () => openLightbox(list, i));
+    return b;
+  }));
+});
+
+document.querySelectorAll('.phase-tab').forEach((b) => b.addEventListener('click', () => { photoPhase = b.dataset.phase; dash.draw('jobPhotos'); }));
+document.getElementById('jobBack').addEventListener('click', () => {
+  openJobId = null; openTab(lastTab);
+  try { history.replaceState(null, '', '#' + lastTab); } catch (e) {}
+});
+document.getElementById('photoInput').addEventListener('change', async (ev) => {
+  const files = [...ev.target.files]; ev.target.value = '';
+  if (!files.length || !openJobId) return;
+  for (const f of files) {
+    try { await savePhoto({ job: openJobId, phase: photoPhase, data: await shrink(f), at: Date.now() }); } catch (e) {}
+  }
+  myPhotos = await loadMyPhotos(openJobId);
+  dash.draw('jobPhotos');
+});
+
+// --- lightbox ---
+let lbList = [], lbIndex = 0;
+function showLb() {
+  const p = lbList[lbIndex]; if (!p) return closeLb();
+  document.getElementById('lbImg').src = p.full;
+  document.getElementById('lbCap').textContent = (lbIndex + 1) + ' / ' + lbList.length + (p.sample ? ' · sample photo' : '');
+  document.getElementById('lbDel').hidden = !p.mine;
+  document.getElementById('lbPrev').hidden = lbList.length < 2;
+  document.getElementById('lbNext').hidden = lbList.length < 2;
+}
+function openLightbox(list, i) { lbList = list; lbIndex = i; document.getElementById('lightbox').hidden = false; showLb(); }
+function closeLb() { document.getElementById('lightbox').hidden = true; document.getElementById('lbImg').removeAttribute('src'); }
+document.getElementById('lbClose').addEventListener('click', closeLb);
+document.getElementById('lbPrev').addEventListener('click', () => { lbIndex = (lbIndex - 1 + lbList.length) % lbList.length; showLb(); });
+document.getElementById('lbNext').addEventListener('click', () => { lbIndex = (lbIndex + 1) % lbList.length; showLb(); });
+document.getElementById('lightbox').addEventListener('click', (ev) => { if (ev.target.id === 'lightbox') closeLb(); });
+document.addEventListener('keydown', (ev) => {
+  if (document.getElementById('lightbox').hidden) return;
+  if (ev.key === 'Escape') closeLb();
+  if (ev.key === 'ArrowLeft') document.getElementById('lbPrev').click();
+  if (ev.key === 'ArrowRight') document.getElementById('lbNext').click();
+});
+document.getElementById('lbDel').addEventListener('click', async () => {
+  const p = lbList[lbIndex]; if (!p || !p.mine) return;
+  await deletePhoto(p.key);
+  myPhotos = await loadMyPhotos(openJobId);
+  closeLb(); dash.draw('jobPhotos');
 });
 
 // ---------- add job ----------
@@ -951,6 +1223,7 @@ dash.draw('contractCards', (el) => {
     if (rep) av.replaceChildren(Object.assign(photo(rep.name, ''), { style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }));
     else av.textContent = name.charAt(0).toUpperCase();
     if (rep) openTab('reps'); else requestAnimationFrame(() => dash.redraw());
+    if (bootJob) openJob(decodeURIComponent(bootJob));
   }
   let saved = null;
   try { saved = sessionStorage.getItem('nr-user'); } catch (e) {}
@@ -967,7 +1240,7 @@ dash.draw('contractCards', (el) => {
     document.getElementById('password').value = '';
     CURRENT.role = 'admin'; CURRENT.rep = null; selectedRep = null;
     document.body.classList.remove('role-rep');
-    openTab('production');
+    openJobId = null; closeLb(); openTab('production');
   });
 })();
 </script>
