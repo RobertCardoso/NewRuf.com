@@ -1255,7 +1255,7 @@ const CV_AREAS = [
   { city: 'Cedar Park', lat: 30.5052, lng: -97.8203 },
 ];
 const CV_STREETS = ['Oak Ridge Dr', 'Cedar Bend Ln', 'Mesquite Trl', 'Limestone Way', 'Bluebonnet Ct', 'Pecan Valley Rd', 'Brushy Creek Dr', 'Live Oak St', 'Sunset Ridge Dr', 'Prairie Clover Ln', 'Red Bud Ln', 'Chisholm Trl'];
-function cvRand(seed) { let x = seed >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+function cvRand(seed) { let x = (Math.imul(seed >>> 0 || 1, 2654435761) ^ 0x9e3779b9) >>> 0; const f = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; for (let i = 0; i < 5; i++) f(); return f; }
 
 // sample doors, generated relative to today so "Today" always has data
 DATA.knocks = (function () {
@@ -1291,7 +1291,7 @@ DATA.knocks = (function () {
 const CV_ROOFS = DATA.jobs.filter((j) => j.stage === 'Completed').map((j) => {
   const area = CV_AREAS.find((a) => a.city === j.city) || CV_AREAS[(+String(j.job).replace(/\D/g, '')) % CV_AREAS.length];
   const r = cvRand(+String(j.job).replace(/\D/g, '') || 1);
-  return { job: j.job, lat: area.lat + (r() - 0.5) * 0.04, lng: area.lng + (r() - 0.5) * 0.04, label: j.job_type + ' · ' + j.address + ', ' + j.city, date: j.sale_date };
+  return { job: j.job, lat: area.lat + (r() - 0.5) * 0.035, lng: area.lng + (r() - 0.5) * 0.035, label: j.job_type + ' · ' + j.address + ', ' + j.city, date: j.sale_date };
 });
 
 function cvFiltered() {
@@ -1338,7 +1338,11 @@ function cvRender(fit) {
     if (k.notes) box.append(document.createElement('br'), Object.assign(document.createElement('i'), { textContent: k.notes }));
     m.bindPopup(box); cvLayer.addLayer(m);
   });
-  if (fit && list.length) cvMap.fitBounds(L.latLngBounds(list.map((k) => [k.lat, k.lng])).pad(0.15), { maxZoom: 16 });
+  if (fit && list.length) {
+    const lastDay = new Date(list[0].at).toDateString();
+    const focus = list.filter((k) => new Date(k.at).toDateString() === lastDay);
+    cvMap.fitBounds(L.latLngBounds(focus.map((k) => [k.lat, k.lng])).pad(0.6), { maxZoom: 17 });
+  }
   dash.draw('cvKpis'); dash.draw('cvTable'); dash.draw('cvLead');
 }
 
@@ -1525,7 +1529,7 @@ cvForm.addEventListener('submit', (ev) => {
     const av = document.getElementById('avatar');
     if (rep) av.replaceChildren(Object.assign(photo(rep.name, ''), { style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }));
     else av.textContent = name.charAt(0).toUpperCase();
-    if (rep) openTab('reps'); else requestAnimationFrame(() => dash.redraw());
+    if (rep) openTab(location.hash === '#canvass' ? 'canvass' : 'reps'); else if (location.hash === '#canvass') openTab('canvass'); else requestAnimationFrame(() => dash.redraw());
     if (bootJob) openJob(decodeURIComponent(bootJob));
   }
   let saved = null;
