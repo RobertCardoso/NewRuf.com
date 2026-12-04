@@ -219,6 +219,9 @@ body.live .nr-note,body.live form .demo,body.live #job-photos .demo{display:none
 body.live .live-badge{display:inline-block}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2000;background:#2D2A26;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .toast[hidden]{display:none}
+.sup-only{display:none}
+.role-supervisor .sup-only{display:inline}
+.role-supervisor .sup-hide{display:none}
 .rep-only{display:none}
 .role-rep .rep-only{display:inline}
 .role-rep .admin-only{display:none!important}
@@ -507,7 +510,7 @@ body.live .live-badge{display:inline-block}
 </section>
 
 <section class="nr-tab" id="tab-reps" hidden>
-  <h1><span class="admin-only">Sales reps</span><span class="rep-only">My dashboard</span></h1>
+  <h1><span class="admin-only"><span class="sup-hide">Sales reps</span><span class="sup-only">My team</span></span><span class="rep-only">My dashboard</span></h1>
   <p class="nr-lead" data-draw="repLead">—</p>
   <p class="nr-note">Sample reps and numbers, only to show the layout. Photos are AI-generated people who don't exist.</p>
 
@@ -1002,7 +1005,7 @@ dash.draw('repHead', (el) => {
   const st = repStats(), r = currentRep(st);
   const box = document.createElement('div');
   const h = document.createElement('h2'); h.textContent = r.name;
-  const rl = document.createElement('div'); rl.className = 'rep-role'; rl.textContent = r.role + ' · since ' + r.since + ' · ' + r.phone;
+  const rl = document.createElement('div'); rl.className = 'rep-role'; rl.textContent = [r.role, r.supervisor ? 'Team: ' + r.supervisor : '', r.since && r.since !== '—' ? 'since ' + r.since : '', r.phone].filter(Boolean).join(' · ');
   box.append(h, rl);
   const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Choose a rep');
   DATA.reps.forEach((x) => sel.append(new Option(x.name, x.name)));
@@ -1895,7 +1898,7 @@ cvForm.addEventListener('submit', (ev) => {
   const msg = document.getElementById('addMsg'), repSel = document.getElementById('addRep');
   if (!form || !btn) return;
   DATA.reps.forEach((r) => repSel.append(new Option(r.name, r.name)));
-  if (window.LIVE && !CURRENT.rep && !DATA.reps.length) repSel.append(new Option(LIVE.me.name + ' (me)', LIVE.me.name));
+  if (window.LIVE && !CURRENT.rep && (!DATA.reps.length || LIVE.me.role === 'supervisor')) repSel.append(new Option(LIVE.me.name + ' (me)', LIVE.me.name));
   const cities = [...new Set(DATA.jobs.map((j) => j.city))].sort();
   document.getElementById('cityList').replaceChildren(...cities.map((c) => new Option(c)));
   function open() {
@@ -1976,10 +1979,11 @@ cvForm.addEventListener('submit', (ev) => {
   function showLive() {
     const me = LIVE.me, rep = me.role === 'rep' ? DATA.reps.find((r) => r.id === me.id) || { id: me.id, name: me.name, role: me.title || 'Sales Rep', since: '—', phone: '' } : null;
     if (rep && !DATA.reps.some((r) => r.id === rep.id)) DATA.reps.push(rep);
-    CURRENT.role = rep ? 'rep' : 'admin'; CURRENT.rep = rep;
+    CURRENT.role = rep ? 'rep' : (me.role === 'supervisor' ? 'supervisor' : 'admin'); CURRENT.rep = rep;
     document.body.classList.toggle('role-rep', !!rep);
+    document.body.classList.toggle('role-supervisor', me.role === 'supervisor');
     login.hidden = true; app.hidden = false;
-    document.getElementById('uname').textContent = me.name;
+    document.getElementById('uname').textContent = me.name + (me.role === 'supervisor' ? ' · Supervisor' : '');
     const av = document.getElementById('avatar');
     if (rep) av.replaceChildren(Object.assign(photo(rep.name, ''), { style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }));
     else av.textContent = me.name.charAt(0).toUpperCase();
@@ -2036,7 +2040,7 @@ async function loadLive(user) {
   const since = new Date(Date.now() - 90 * 864e5).toISOString();
   const [me, profs, jobs, knocks] = await Promise.all([
     SB.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-    SB.from('profiles').select('id,email,full_name,role,title,phone,since_year,active'),
+    SB.from('profiles').select('id,email,full_name,role,title,phone,since_year,active,supervisor_id'),
     SB.from('jobs').select('*').order('sale_date', { ascending: false }).limit(5000),
     SB.from('knocks').select('*').gte('knocked_at', since).order('knocked_at', { ascending: false }).limit(10000),
   ]);
@@ -2045,8 +2049,9 @@ async function loadLive(user) {
   if (me.data.active === false) throw new Error('This account is turned off. Ask the admin.');
   const nameOf = {}, idOf = {};
   profs.data.forEach((p) => { const n = p.full_name || (p.email || '').split('@')[0] || 'User'; nameOf[p.id] = n; idOf[n] = p.id; });
-  const reps = profs.data.filter((p) => p.role === 'rep' && p.active !== false).map((p) => ({
+  const reps = profs.data.filter((p) => p.role === 'rep' && p.active !== false && (me.data.role !== 'supervisor' || p.supervisor_id === me.data.id)).map((p) => ({
     id: p.id, name: nameOf[p.id], role: p.title || 'Sales Rep', since: p.since_year ? String(p.since_year) : '—', phone: p.phone || '',
+    supervisor: p.supervisor_id ? (nameOf[p.supervisor_id] || '') : '',
   })).sort((a, b) => a.name.localeCompare(b.name));
   const mapJob = (j) => ({
     id: j.id, job: j.job_no, rep: nameOf[j.rep_id] || 'Unknown', rep_id: j.rep_id, customer: j.customer || '', address: j.address || '',
