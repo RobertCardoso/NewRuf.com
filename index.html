@@ -176,6 +176,11 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-legend i.roof{border-radius:3px}
 .cv-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px 14px}
 .cv-form{margin-bottom:var(--cds-gap-lg)}
+.cv-modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;touch-action:none;overscroll-behavior:contain}
+.cv-modal[hidden]{display:none}
+.cv-modal .cv-form{width:100%;max-width:560px;margin:0;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom));touch-action:pan-y;overscroll-behavior:contain;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+@media (min-width:700px){.cv-modal{align-items:center}.cv-modal .cv-form{border-radius:16px}}
+
 .cv-pop-acts{display:flex;flex-direction:column;gap:8px;min-width:170px}
 .cv-pop-acts .add-btn{width:100%}
 .cv-pop-addr{font-weight:700;font-size:14px;line-height:1.3;padding-bottom:6px;border-bottom:1px solid var(--color-border-line);max-width:220px}
@@ -431,8 +436,9 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
     </div>
   </section>
 
-  <form class="nr-card cv-form" id="cvForm" hidden>
-    <h2>Log a door</h2>
+  <div class="cv-modal" id="cvModal" hidden>
+  <form class="nr-card cv-form" id="cvForm" role="dialog" aria-modal="true" aria-labelledby="cvFormTitle">
+    <h2 id="cvFormTitle">Log a door</h2>
     <label class="field">Address<input name="address" required maxlength="140" autocomplete="off" placeholder="Finding address…"></label>
     <div class="cv-results" role="radiogroup" aria-label="Result"></div>
     <div class="add-grid">
@@ -448,6 +454,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
     </div>
     <p class="demo">Demo: doors are saved only in this browser. In the real app, appointments go straight into HighLevel.</p>
   </form>
+  </div>
 
   <section class="nr-card nr-sec">
     <h2>Doors</h2>
@@ -844,7 +851,7 @@ dash.draw('jobsTable', (tb) => {
 // ---------- tabs ----------
 let lastTab = 'production';
 function openTab(name) {
-  if (window.cvCloseSheet && name !== 'canvass') cvCloseSheet();
+  if (window.cvCloseSheet && name !== 'canvass') { try { cvCloseSheet(); cvCloseForm(); } catch (e) {} }
   if (window.CURRENT && CURRENT.rep && name !== 'reps' && name !== 'job' && name !== 'canvass') name = 'reps';
   if (name !== 'job') lastTab = name;
   document.querySelectorAll('.nr-tab').forEach((t) => { t.hidden = t.id !== 'tab-' + name; });
@@ -1564,9 +1571,10 @@ function cvNearestKnock(containerPt, maxPx) {
   });
   return best;
 }
-let cvLockY = 0;
+let cvLockY = 0, cvLocks = 0;
 function cvLock(on) {
   const b = document.body;
+  if (on) { if (cvLocks++ > 0) return; } else { if (cvLocks === 0 || --cvLocks > 0) return; }
   const mapOps = ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard'];
   if (on) {
     cvLockY = window.scrollY;
@@ -1714,15 +1722,17 @@ async function cvStartDraft(lat, lng, known) {
   cvForm.reset(); cvPicked = ''; cvResBox.querySelectorAll('button').forEach((x) => x.classList.remove('on'));
   cvForm.querySelector('.cv-appt').hidden = true;
   document.getElementById('cvMsg').textContent = '';
-  cvForm.hidden = false;
+  const modal = document.getElementById('cvModal');
+  if (modal.hidden) { modal.hidden = false; cvLock(true); }
+  cvForm.scrollTop = 0;
   cvForm.address.placeholder = 'Finding address…';
-  window.scrollTo({ top: cvForm.getBoundingClientRect().top + scrollY - 110, behavior: 'smooth' });
   if (known) { cvForm.address.value = known; cvForm.address.placeholder = 'Type the address'; return; }
   const addr = await cvReverse(lat, lng);
   if (cvDraft && cvDraft.lat === lat && !cvForm.address.value) cvForm.address.value = addr;
   cvForm.address.placeholder = 'Type the address';
 }
-function cvCloseForm() { cvForm.hidden = true; cvDraft = null; if (cvDraftMarker) { cvDraftMarker.remove(); cvDraftMarker = null; } }
+document.getElementById('cvModal').addEventListener('touchmove', (ev) => { if (!ev.target.closest('.cv-form')) ev.preventDefault(); }, { passive: false });
+function cvCloseForm() { const modal = document.getElementById('cvModal'); if (!modal.hidden) { modal.hidden = true; cvLock(false); } cvDraft = null; if (cvDraftMarker) { cvDraftMarker.remove(); cvDraftMarker = null; } }
 document.getElementById('cvCancel').addEventListener('click', cvCloseForm);
 function cvGpsHelp(err) {
   if (err && err.code === 1) {
