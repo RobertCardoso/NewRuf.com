@@ -149,6 +149,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-hail-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 14px 0;font-size:12px;color:var(--color-fg-muted)}
 .cv-hail-legend span{display:inline-flex;align-items:center;gap:5px}
 .cv-hail-legend i{width:16px;height:10px;border-radius:3px;display:inline-block;opacity:.8}
+.hail-pin span{display:flex;align-items:center;justify-content:center;height:20px;border-radius:10px;color:#1f1300;font-size:11px;font-weight:800;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45)}
 .cv-hail-status{flex-basis:100%;font-style:italic}
 .cv-map-card{padding:0;overflow:hidden;margin-bottom:var(--cds-gap-lg)}
 .cv-map{height:min(60vh,460px);width:100%;background:var(--color-border-line)}
@@ -393,6 +394,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
       <span><i style="background:#E02424"></i>Hail · last 30 days</span>
       <span><i style="background:#F97316"></i>1–3 months</span>
       <span><i style="background:#EAB308"></i>3–12 months</span>
+      <span>Pills like <b>1.75″</b> = size measured on the ground</span>
       <span class="cv-hail-status" id="cvHailStatus" role="status"></span>
     </div>
     <div class="cv-actions">
@@ -1471,7 +1473,7 @@ async function cvHail() {
     hailLayer.addLayer(L.circle([r.lat, r.lng], { renderer, pane: 'hailPane', radius: 1200 + r.size * 900, stroke: false, fillColor: hailColor(age(r.at)), fillOpacity: 0.18, interactive: false }));
   });
   reports.forEach((r) => {
-    const m = L.circleMarker([r.lat, r.lng], { radius: 8, color: '#fff', weight: 2, fillColor: hailColor(age(r.at)), fillOpacity: 1 });
+    const m = L.marker([r.lat, r.lng], { icon: L.divIcon({ className: 'hail-pin', html: '<span style="background:' + hailColor(age(r.at)) + '">' + r.size + '″</span>', iconSize: [34, 20] }), title: 'Hail report' });
     const box = document.createElement('div');
     box.append(Object.assign(document.createElement('b'), { textContent: 'Hail ' + r.size + '″' }), document.createElement('br'),
       new Date(r.at).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }), document.createElement('br'),
