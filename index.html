@@ -179,6 +179,8 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-pop-acts{display:flex;flex-direction:column;gap:8px;min-width:170px}
 .cv-pop-acts .add-btn{width:100%}
 .cv-pop-dir{display:block;text-align:center;font-weight:600;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--color-border-line);color:var(--color-fg)!important;text-decoration:none;background:var(--color-bg)}
+.cv-hold{position:absolute;z-index:700;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:4px solid rgba(252,111,44,.25);border-top-color:#FC6F2C;pointer-events:none;animation:cvHold 2s linear forwards}
+@keyframes cvHold{from{transform:rotate(0) scale(.6);opacity:.4}to{transform:rotate(720deg) scale(1);opacity:1}}
 .cv-gps-msg{flex-basis:100%;margin:0;font-size:13px;color:var(--color-fg)}
 .cv-gps-msg:empty{display:none}
 .cv-locate{width:34px;height:34px;font-size:20px;line-height:1;background:#fff;color:#2563EB;border:2px solid rgba(0,0,0,.2);border-radius:4px;cursor:pointer;background-clip:padding-box}
@@ -423,7 +425,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
     </div>
     <div class="cv-actions">
       <button type="button" class="primary add-btn cv-log" id="cvLogHere">📍 Log a door here</button>
-      <span class="nr-sub">or tap the map where the house is · hold a dot for details</span>
+      <span class="nr-sub">or hold your finger on the map for 2 seconds · hold a dot for details</span>
       <p class="cv-gps-msg" id="cvGpsMsg" role="status"></p>
     </div>
   </section>
@@ -1379,8 +1381,8 @@ function cvShow() {
       m.bindPopup(box); cvRoofLayer.addLayer(m);
     });
     cvBindLongPress();
-    cvMap.on('click', (ev) => {
-      if (Date.now() - cvSuppressClick < 700) return;
+    window.cvMapMenu = (latlng) => {
+      const ev = { latlng };
       const box = document.createElement('div');
       const b = document.createElement('button'); b.type = 'button'; b.className = 'primary add-btn'; b.textContent = 'Log a door here';
       b.addEventListener('click', () => { cvMap.closePopup(); cvStartDraft(ev.latlng.lat, ev.latlng.lng); });
@@ -1389,8 +1391,9 @@ function cvShow() {
       d.target = '_blank'; d.rel = 'noopener';
       box.className = 'cv-pop-acts';
       box.append(b, d);
-      L.popup({ closeButton: false }).setLatLng(ev.latlng).setContent(box).openOn(cvMap);
-    });
+      L.popup({ closeButton: false, closeOnClick: false }).setLatLng(ev.latlng).setContent(box).openOn(cvMap);
+    };
+    cvMap.on('click', () => { if (cvSkipClick) { cvSkipClick = false; return; } cvMap.closePopup(); });
     const Locate = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
       const b = L.DomUtil.create('button', 'cv-locate'); b.type = 'button'; b.title = 'Show my location'; b.setAttribute('aria-label', 'Show my location'); b.textContent = '◎';
       L.DomEvent.disableClickPropagation(b); b.addEventListener('click', () => cvLocate(true)); return b; } });
@@ -1543,7 +1546,7 @@ async function cvHail() {
 ['cvHail', 'cvHailSize'].forEach((id) => document.getElementById(id).addEventListener('change', cvHail));
 
 // ---- long-press a door dot: info sheet ----
-let cvSheetKnock = null, cvSuppressClick = 0;
+let cvSheetKnock = null, cvSuppressClick = 0, cvSkipClick = false;
 function cvNearestKnock(containerPt, maxPx) {
   let best = null, bestD = maxPx;
   cvFiltered().forEach((k) => {
@@ -1639,25 +1642,38 @@ dash.draw('cvSheetBody', (el) => {
 
 function cvBindLongPress() {
   const box = cvMap.getContainer();
-  let timer = null, startPt = null;
-  const cancel = () => { clearTimeout(timer); timer = null; };
+  let tDot = null, tMap = null, startPt = null, ring = null;
+  const cancel = () => {
+    clearTimeout(tDot); clearTimeout(tMap); tDot = tMap = null;
+    if (ring) { ring.remove(); ring = null; }
+  };
   box.addEventListener('pointerdown', (ev) => {
     if (ev.button > 0 || (ev.target.closest && ev.target.closest('.leaflet-control, .leaflet-popup'))) return;
     const r = box.getBoundingClientRect();
     startPt = L.point(ev.clientX - r.left, ev.clientY - r.top);
     cancel();
-    timer = setTimeout(() => {
-      timer = null;
-      const k = cvNearestKnock(startPt, 34);
-      if (k) { cvSuppressClick = Date.now(); cvOpenSheet(k); }
-    }, 480);
+    const k = cvNearestKnock(startPt, 34);
+    if (k) {
+      tDot = setTimeout(() => { tDot = null; cvSuppressClick = Date.now(); cvOpenSheet(k); }, 500);
+      return;
+    }
+    ring = document.createElement('div'); ring.className = 'cv-hold';
+    ring.style.left = startPt.x + 'px'; ring.style.top = startPt.y + 'px';
+    box.append(ring);
+    tMap = setTimeout(() => {
+      tMap = null; if (ring) { ring.remove(); ring = null; }
+      cvSuppressClick = Date.now(); cvSkipClick = true; setTimeout(() => { cvSkipClick = false; }, 1500);
+      if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {}
+      cvMapMenu(cvMap.containerPointToLatLng(startPt));
+    }, 2000);
   });
   box.addEventListener('pointermove', (ev) => {
-    if (!timer || !startPt) return;
+    if ((!tDot && !tMap) || !startPt) return;
     const r = box.getBoundingClientRect();
     if (Math.hypot(ev.clientX - r.left - startPt.x, ev.clientY - r.top - startPt.y) > 10) cancel();
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => box.addEventListener(t, cancel));
+  cvMap.on('movestart zoomstart', cancel);
   box.addEventListener('contextmenu', (ev) => ev.preventDefault());
 }
 
