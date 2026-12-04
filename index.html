@@ -6,6 +6,7 @@
 <title>New Rüf Production</title>
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--color-fg:#252525;--color-fg-muted:#6b6a68;--color-bg:#F6F6F4;--color-panel:#ffffff;--color-border-line:#e4e2da;--color-ok:#2E9E3F;--color-warn:#a15c07;--color-bad:#b42318;
@@ -143,6 +144,28 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 tr.clickable{cursor:pointer}
 tr.clickable:hover td{background:var(--color-bg)}
 tr.clickable td:first-child{color:var(--series-1);font-weight:700}
+
+.cv-map-card{padding:0;overflow:hidden;margin-bottom:var(--cds-gap-lg)}
+.cv-map{height:min(60vh,460px);width:100%;background:var(--color-border-line)}
+.cv-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px 0;font-size:12px;color:var(--color-fg-muted)}
+.cv-legend span{display:inline-flex;align-items:center;gap:5px}
+.cv-legend i{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.cv-legend i.roof{border-radius:3px}
+.cv-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px 14px}
+.cv-form{margin-bottom:var(--cds-gap-lg)}
+.cv-form h2{margin:0 0 10px;font-size:18px}
+.cv-form textarea{font:inherit;font-size:15px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:8px;padding:10px 12px;resize:vertical}
+.cv-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.cv-results button{font:inherit;font-weight:600;font-size:15px;padding:14px 8px;border-radius:10px;border:2px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.cv-results button i{width:12px;height:12px;border-radius:50%}
+.cv-results button.on{border-color:currentColor;background:var(--color-bg)}
+.cv-appt[hidden]{display:none}
+.cv-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.cv-roof-icon{background:var(--series-1);border:2px solid #fff;border-radius:5px;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}
+.leaflet-container{font-family:var(--font-anthropic-sans)}
+.leaflet-popup-content{font-size:13px;line-height:1.4;margin:10px 12px}
+.leaflet-popup-content b{font-size:14px}
+:root .cv-kpis .nr-card{padding:12px 14px}
 .rep-only{display:none}
 .role-rep .rep-only{display:inline}
 .role-rep .admin-only{display:none!important}
@@ -211,7 +234,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
     <nav class="nav" aria-label="Main">
       <a href="#production" class="active admin-only" data-tab="production">Production</a>
       <a href="#reps" data-tab="reps"><span class="admin-only">Sales reps</span><span class="rep-only">My dashboard</span></a>
-      <a class="soon" title="Coming soon">Canvassing</a>
+      <a href="#canvass" data-tab="canvass">Canvassing</a>
       <a class="soon" title="Coming soon">Settings</a>
     </nav>
     <div class="user"><span class="avatar" id="avatar">A</span><span class="uname" id="uname">Admin</span><button class="linkbtn" id="signout" type="button">Sign out</button></div>
@@ -322,6 +345,65 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
           <th data-field="crew">Crew</th>
         </tr></thead>
         <tbody data-draw="jobsTable"></tbody>
+      </table>
+    </div>
+  </section>
+</section>
+
+<section class="nr-tab" id="tab-canvass" hidden>
+  <h1>Canvassing</h1>
+  <p class="nr-lead" data-draw="cvLead">—</p>
+  <p class="nr-note">Sample doors and roofs, only to show the layout.</p>
+
+  <div class="nr-filters">
+    <label>Day
+      <select class="dash-select" id="cvDay" aria-label="Day">
+        <option value="0">Today</option><option value="1">Yesterday</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option>
+      </select>
+    </label>
+    <label class="admin-only">Rep
+      <select class="dash-select" id="cvRep" aria-label="Rep"><option value="">All reps</option></select>
+    </label>
+    <label>Result
+      <select class="dash-select" id="cvResult" aria-label="Result"><option value="">All results</option></select>
+    </label>
+  </div>
+
+  <div class="nr-kpis cv-kpis" data-draw="cvKpis"></div>
+
+  <section class="nr-card cv-map-card">
+    <div class="cv-map" id="cvMap" role="application" aria-label="Map of doors knocked"></div>
+    <div class="cv-legend" data-draw="cvLegend"></div>
+    <div class="cv-actions">
+      <button type="button" class="primary add-btn cv-log" id="cvLogHere">📍 Log a door here</button>
+      <span class="nr-sub">or tap the map where the house is</span>
+    </div>
+  </section>
+
+  <form class="nr-card cv-form" id="cvForm" hidden>
+    <h2>Log a door</h2>
+    <label class="field">Address<input name="address" required maxlength="140" autocomplete="off" placeholder="Finding address…"></label>
+    <div class="cv-results" role="radiogroup" aria-label="Result"></div>
+    <div class="add-grid">
+      <label class="field">Homeowner name<input name="name" maxlength="80" autocomplete="off"></label>
+      <label class="field">Phone<input name="phone" type="tel" maxlength="20" autocomplete="off"></label>
+      <label class="field cv-appt">Appointment<input name="appt" type="datetime-local"></label>
+    </div>
+    <label class="field">Notes<textarea name="notes" rows="2" maxlength="400"></textarea></label>
+    <p class="add-msg" id="cvMsg" role="status"></p>
+    <div class="add-actions">
+      <button type="button" class="linkbtn" id="cvCancel">Cancel</button>
+      <button type="submit" class="primary add-btn">Save door</button>
+    </div>
+    <p class="demo">Demo: doors are saved only in this browser. In the real app, appointments go straight into HighLevel.</p>
+  </form>
+
+  <section class="nr-card nr-sec">
+    <h2>Doors</h2>
+    <div class="nr-scroll">
+      <table>
+        <thead><tr><th>Time</th><th>Address</th><th>Result</th><th class="admin-only">Rep</th><th>Notes</th></tr></thead>
+        <tbody data-draw="cvTable"></tbody>
       </table>
     </div>
   </section>
@@ -465,6 +547,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
   <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Next photo">›</button>
   <div class="lb-bar"><span id="lbCap"></span><button type="button" class="linkbtn lb-del" id="lbDel">Delete photo</button></div>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 
@@ -704,11 +787,11 @@ dash.draw('jobsTable', (tb) => {
 // ---------- tabs ----------
 let lastTab = 'production';
 function openTab(name) {
-  if (window.CURRENT && CURRENT.rep && name !== 'reps' && name !== 'job') name = 'reps';
+  if (window.CURRENT && CURRENT.rep && name !== 'reps' && name !== 'job' && name !== 'canvass') name = 'reps';
   if (name !== 'job') lastTab = name;
   document.querySelectorAll('.nr-tab').forEach((t) => { t.hidden = t.id !== 'tab-' + name; });
   document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.classList.toggle('active', a.dataset.tab === (name === 'job' ? lastTab : name)));
-  requestAnimationFrame(() => dash.redraw());
+  requestAnimationFrame(() => { dash.redraw(); if (name === 'canvass' && window.cvShow) cvShow(); });
 }
 document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.addEventListener('click', (ev) => {
   ev.preventDefault();
@@ -716,6 +799,7 @@ document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.addEventListener(
   try { history.replaceState(null, '', '#' + a.dataset.tab); } catch (e) {}
 }));
 if (location.hash === '#reps') openTab('reps');
+if (location.hash === '#canvass') openTab('canvass');
 const bootJob = (location.hash.match(/^#job\/(.+)$/) || [])[1];
 
 // ---------- sales reps ----------
@@ -1157,6 +1241,229 @@ document.getElementById('lbDel').addEventListener('click', async () => {
   closeLb(); dash.draw('jobPhotos');
 });
 
+// ---------- canvassing ----------
+const CV_RESULTS = [
+  { key: 'Appointment', color: '#2E9E3F', label: 'Appointment' },
+  { key: 'Not interested', color: '#D64545', label: 'Not interested' },
+  { key: 'No answer', color: '#E0A100', label: 'No answer' },
+  { key: 'Come back', color: '#3B82F6', label: 'Come back later' },
+];
+const cvColor = (k) => (CV_RESULTS.find((r) => r.key === k) || {}).color || '#888';
+const CV_AREAS = [
+  { city: 'Round Rock', lat: 30.5083, lng: -97.6789 }, { city: 'Hutto', lat: 30.5427, lng: -97.5467 },
+  { city: 'Georgetown', lat: 30.6333, lng: -97.6770 }, { city: 'Pflugerville', lat: 30.4394, lng: -97.6200 },
+  { city: 'Cedar Park', lat: 30.5052, lng: -97.8203 },
+];
+const CV_STREETS = ['Oak Ridge Dr', 'Cedar Bend Ln', 'Mesquite Trl', 'Limestone Way', 'Bluebonnet Ct', 'Pecan Valley Rd', 'Brushy Creek Dr', 'Live Oak St', 'Sunset Ridge Dr', 'Prairie Clover Ln', 'Red Bud Ln', 'Chisholm Trl'];
+function cvRand(seed) { let x = (Math.imul(seed >>> 0 || 1, 2654435761) ^ 0x9e3779b9) >>> 0; const f = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; for (let i = 0; i < 5; i++) f(); return f; }
+
+// sample doors, generated relative to today so "Today" always has data
+DATA.knocks = (function () {
+  const rnd = cvRand(4242), out = [], now = new Date();
+  const repArea = { 'Marcus Hill': 0, 'Sarah Collins': 1, 'Daniel Ortiz': 2, 'Tyler Brooks': 3, 'Kevin Pham': 4, 'Jake Turner': 0 };
+  DATA.reps.forEach((rep, ri) => {
+    for (let d = 0; d < 14; d++) {
+      if (rnd() < 0.25) continue;
+      const area = CV_AREAS[(repArea[rep.name] + (d % 3 === 2 ? 1 : 0)) % CV_AREAS.length];
+      const cLat = area.lat + (rnd() - 0.5) * 0.03, cLng = area.lng + (rnd() - 0.5) * 0.03;
+      const street = CV_STREETS[Math.floor(rnd() * CV_STREETS.length)];
+      const n = 6 + Math.floor(rnd() * 14);
+      for (let k = 0; k < n; k++) {
+        const t = new Date(now); t.setDate(t.getDate() - d); t.setHours(10 + Math.floor(k * 7 / n), Math.floor(rnd() * 60), 0, 0);
+        if (d === 0 && t > now) continue;
+        const r = rnd();
+        const result = r < 0.12 ? 'Appointment' : r < 0.42 ? 'Not interested' : r < 0.85 ? 'No answer' : 'Come back';
+        out.push({
+          id: 'k' + ri + '-' + d + '-' + k, rep: rep.name, at: t.toISOString(), result,
+          lat: cLat + k * 0.00018, lng: cLng + (k % 2 ? 0.00022 : -0.00022),
+          address: (1200 + k * 4 + Math.floor(rnd() * 3)) + ' ' + street + ', ' + area.city,
+          name: '', phone: '', notes: result === 'Come back' ? 'Asked to come back after 5pm' : result === 'Appointment' ? 'Hail damage on back slope' : '',
+          appt: result === 'Appointment' ? new Date(t.getTime() + 2 * 864e5).toISOString().slice(0, 16) : '',
+        });
+      }
+    }
+  });
+  try { const saved = JSON.parse(localStorage.getItem('nr-knocks') || '[]'); if (Array.isArray(saved)) out.push(...saved); } catch (e) {}
+  return out;
+})();
+
+// roofs New Rüf already did (completed jobs), placed near the canvass areas
+const CV_ROOFS = DATA.jobs.filter((j) => j.stage === 'Completed').map((j) => {
+  const area = CV_AREAS.find((a) => a.city === j.city) || CV_AREAS[(+String(j.job).replace(/\D/g, '')) % CV_AREAS.length];
+  const r = cvRand(+String(j.job).replace(/\D/g, '') || 1);
+  return { job: j.job, lat: area.lat + (r() - 0.5) * 0.035, lng: area.lng + (r() - 0.5) * 0.035, label: j.job_type + ' · ' + j.address + ', ' + j.city, date: j.sale_date };
+});
+
+function cvFiltered() {
+  const days = +document.getElementById('cvDay').value;
+  const repF = CURRENT.rep ? CURRENT.rep.name : document.getElementById('cvRep').value;
+  const resF = document.getElementById('cvResult').value;
+  const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - days);
+  const end = new Date(); if (days === 1) { end.setHours(0, 0, 0, 0); }
+  return DATA.knocks.filter((k) => {
+    const t = new Date(k.at);
+    return t >= start && (days !== 1 || t < end) && (!repF || k.rep === repF) && (!resF || k.result === resF);
+  }).sort((a, b) => b.at.localeCompare(a.at));
+}
+
+let cvMap = null, cvLayer = null, cvRoofLayer = null, cvDraft = null, cvDraftMarker = null;
+function cvShow() {
+  if (!window.L) { document.getElementById('cvMap').textContent = 'The map could not load.'; return; }
+  if (!cvMap) {
+    cvMap = L.map('cvMap', { zoomControl: true }).setView([30.53, -97.68], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(cvMap);
+    cvRoofLayer = L.layerGroup().addTo(cvMap);
+    cvLayer = L.layerGroup().addTo(cvMap);
+    const roofIcon = L.divIcon({ className: 'cv-roof-icon', html: '⌂', iconSize: [18, 18] });
+    CV_ROOFS.forEach((r) => {
+      const m = L.marker([r.lat, r.lng], { icon: roofIcon, title: 'New Rüf roof' });
+      const box = document.createElement('div');
+      box.append(Object.assign(document.createElement('b'), { textContent: 'New Rüf roof · ' + r.job }), document.createElement('br'), r.label);
+      m.bindPopup(box); cvRoofLayer.addLayer(m);
+    });
+    cvMap.on('click', (ev) => cvStartDraft(ev.latlng.lat, ev.latlng.lng));
+  }
+  setTimeout(() => { cvMap.invalidateSize(); cvRender(true); }, 60);
+}
+function cvRender(fit) {
+  if (!cvMap) return;
+  cvLayer.clearLayers();
+  const list = cvFiltered();
+  list.forEach((k) => {
+    const m = L.circleMarker([k.lat, k.lng], { radius: 7, color: '#fff', weight: 2, fillColor: cvColor(k.result), fillOpacity: 1 });
+    const box = document.createElement('div');
+    box.append(Object.assign(document.createElement('b'), { textContent: k.result }), document.createElement('br'), k.address, document.createElement('br'),
+      new Date(k.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + (CURRENT.rep ? '' : ' · ' + k.rep));
+    if (k.appt) box.append(document.createElement('br'), 'Appointment: ' + new Date(k.appt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+    if (k.notes) box.append(document.createElement('br'), Object.assign(document.createElement('i'), { textContent: k.notes }));
+    m.bindPopup(box); cvLayer.addLayer(m);
+  });
+  if (fit && list.length) {
+    const lastDay = new Date(list[0].at).toDateString();
+    const focus = list.filter((k) => new Date(k.at).toDateString() === lastDay);
+    cvMap.fitBounds(L.latLngBounds(focus.map((k) => [k.lat, k.lng])).pad(0.6), { maxZoom: 17 });
+  }
+  dash.draw('cvKpis'); dash.draw('cvTable'); dash.draw('cvLead');
+}
+
+dash.draw('cvLegend', (el) => {
+  el.replaceChildren(...CV_RESULTS.map((r) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = r.color; s.append(i, r.label); return s; }),
+    (() => { const s = document.createElement('span'); const i = document.createElement('i'); i.className = 'roof'; i.style.background = 'var(--series-1)'; s.append(i, 'New Rüf roof'); return s; })());
+});
+dash.draw('cvKpis', (el) => {
+  const list = cvFiltered();
+  const answered = list.filter((k) => k.result !== 'No answer').length;
+  const appts = list.filter((k) => k.result === 'Appointment').length;
+  el.replaceChildren(
+    statCard('Doors knocked', String(list.length), 'in this period'),
+    statCard('Answered', String(answered), list.length ? pct(answered / list.length) + ' of doors' : '—'),
+    statCard('Appointments', String(appts), answered ? pct(appts / answered) + ' of answered' : '—', true),
+    statCard('Come back', String(list.filter((k) => k.result === 'Come back').length), 'to visit again'),
+  );
+});
+dash.draw('cvLead', (el) => {
+  const list = cvFiltered();
+  const today = new Date().toDateString();
+  const t = DATA.knocks.filter((k) => new Date(k.at).toDateString() === today && (!CURRENT.rep || k.rep === CURRENT.rep.name));
+  const b = (x) => Object.assign(document.createElement('b'), { textContent: x });
+  el.replaceChildren(CURRENT.rep ? 'Today you knocked ' : 'Today the team knocked ', b(String(t.length)), ' doors and booked ',
+    b(String(t.filter((k) => k.result === 'Appointment').length)), ' appointments.');
+});
+dash.draw('cvTable', (tb) => {
+  const list = cvFiltered().slice(0, 200);
+  tb.replaceChildren();
+  if (!list.length) { const td = tb.insertRow().insertCell(); td.colSpan = 5; td.className = 'nr-msg'; td.textContent = 'No doors in this period yet.'; return; }
+  for (const k of list) {
+    const tr = tb.insertRow(); tr.className = 'clickable';
+    const c = (t, cls) => { const td = tr.insertCell(); if (cls) td.className = cls; td.textContent = t; return td; };
+    c(new Date(k.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+    c(k.address);
+    const r = tr.insertCell(); const dot = document.createElement('span'); dot.className = 'cv-dot'; dot.style.background = cvColor(k.result); r.append(dot, k.result);
+    c(k.rep, 'admin-only'); c(k.notes || '');
+    tr.addEventListener('click', () => { if (cvMap) { window.scrollTo({ top: document.getElementById('cvMap').getBoundingClientRect().top + scrollY - 120, behavior: 'smooth' }); cvMap.setView([k.lat, k.lng], 17); } });
+  }
+});
+
+// ---- logging a door ----
+const cvForm = document.getElementById('cvForm');
+const cvResBox = cvForm.querySelector('.cv-results');
+let cvPicked = '';
+CV_RESULTS.forEach((r) => {
+  const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.key = r.key; b.style.color = r.color;
+  const i = document.createElement('i'); i.style.background = r.color;
+  b.append(i, Object.assign(document.createElement('span'), { textContent: r.label }));
+  b.style.setProperty('color', r.color);
+  b.querySelector('span').style.color = 'var(--color-fg)';
+  b.addEventListener('click', () => { cvPicked = r.key; cvResBox.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); cvForm.querySelector('.cv-appt').hidden = r.key !== 'Appointment'; });
+  cvResBox.append(b);
+});
+async function cvReverse(lat, lng) {
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=' + lat + '&lon=' + lng, { headers: { 'Accept-Language': 'en' } });
+    const j = await r.json(); const a = j.address || {};
+    const line = [a.house_number, a.road].filter(Boolean).join(' ');
+    const city = a.city || a.town || a.village || a.suburb || '';
+    return [line, city].filter(Boolean).join(', ');
+  } catch (e) { return ''; }
+}
+async function cvStartDraft(lat, lng) {
+  cvDraft = { lat, lng };
+  if (cvDraftMarker) cvDraftMarker.remove();
+  cvDraftMarker = L.marker([lat, lng]).addTo(cvMap);
+  cvForm.reset(); cvPicked = ''; cvResBox.querySelectorAll('button').forEach((x) => x.classList.remove('on'));
+  cvForm.querySelector('.cv-appt').hidden = true;
+  document.getElementById('cvMsg').textContent = '';
+  cvForm.hidden = false;
+  cvForm.address.placeholder = 'Finding address…';
+  window.scrollTo({ top: cvForm.getBoundingClientRect().top + scrollY - 110, behavior: 'smooth' });
+  const addr = await cvReverse(lat, lng);
+  if (cvDraft && cvDraft.lat === lat && !cvForm.address.value) cvForm.address.value = addr;
+  cvForm.address.placeholder = 'Type the address';
+}
+function cvCloseForm() { cvForm.hidden = true; cvDraft = null; if (cvDraftMarker) { cvDraftMarker.remove(); cvDraftMarker = null; } }
+document.getElementById('cvCancel').addEventListener('click', cvCloseForm);
+document.getElementById('cvLogHere').addEventListener('click', () => {
+  const btn = document.getElementById('cvLogHere');
+  if (!navigator.geolocation) { cvStartDraft(cvMap.getCenter().lat, cvMap.getCenter().lng); return; }
+  btn.disabled = true; btn.textContent = 'Finding you…';
+  navigator.geolocation.getCurrentPosition((pos) => {
+    btn.disabled = false; btn.textContent = '📍 Log a door here';
+    cvMap.setView([pos.coords.latitude, pos.coords.longitude], 18);
+    cvStartDraft(pos.coords.latitude, pos.coords.longitude);
+  }, () => {
+    btn.disabled = false; btn.textContent = '📍 Log a door here';
+    const m = document.getElementById('cvMsg');
+    cvStartDraft(cvMap.getCenter().lat, cvMap.getCenter().lng);
+    m.textContent = 'Couldn’t get your location, so the pin is at the map center. Tap the map to move it.';
+  }, { enableHighAccuracy: true, timeout: 12000 });
+});
+cvForm.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const m = document.getElementById('cvMsg');
+  if (!cvDraft) { m.textContent = 'Tap the map or use “Log a door here” first.'; return; }
+  if (!cvPicked) { m.textContent = 'Pick what happened at the door.'; return; }
+  if (!cvForm.address.value.trim()) { m.textContent = 'Type the address.'; return; }
+  const repName = CURRENT.rep ? CURRENT.rep.name : (document.getElementById('cvRep').value || DATA.reps[0].name);
+  const k = {
+    id: 'u' + Date.now(), rep: repName, at: new Date().toISOString(), result: cvPicked, lat: cvDraft.lat, lng: cvDraft.lng,
+    address: cvForm.address.value.trim(), name: cvForm.name.value.trim(), phone: cvForm.phone.value.trim(),
+    notes: cvForm.notes.value.trim(), appt: cvPicked === 'Appointment' ? cvForm.appt.value : '', added: true,
+  };
+  DATA.knocks.push(k);
+  try { const saved = JSON.parse(localStorage.getItem('nr-knocks') || '[]'); saved.push(k); localStorage.setItem('nr-knocks', JSON.stringify(saved)); } catch (e) {}
+  cvCloseForm();
+  const day = document.getElementById('cvDay'); if (day.value === '1') day.value = '0';
+  cvRender(false);
+});
+
+// filters
+(function () {
+  const repSel = document.getElementById('cvRep'), resSel = document.getElementById('cvResult');
+  DATA.reps.forEach((r) => repSel.append(new Option(r.name, r.name)));
+  CV_RESULTS.forEach((r) => resSel.append(new Option(r.label, r.key)));
+  ['cvDay', 'cvRep', 'cvResult'].forEach((id) => document.getElementById(id).addEventListener('change', () => cvRender(true)));
+})();
+
 // ---------- add job ----------
 (function () {
   const form = document.getElementById('addJobForm'), btn = document.getElementById('addJobBtn');
@@ -1222,7 +1529,7 @@ document.getElementById('lbDel').addEventListener('click', async () => {
     const av = document.getElementById('avatar');
     if (rep) av.replaceChildren(Object.assign(photo(rep.name, ''), { style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }));
     else av.textContent = name.charAt(0).toUpperCase();
-    if (rep) openTab('reps'); else requestAnimationFrame(() => dash.redraw());
+    if (rep) openTab(location.hash === '#canvass' ? 'canvass' : 'reps'); else if (location.hash === '#canvass') openTab('canvass'); else requestAnimationFrame(() => dash.redraw());
     if (bootJob) openJob(decodeURIComponent(bootJob));
   }
   let saved = null;
