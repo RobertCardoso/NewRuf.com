@@ -200,6 +200,17 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-pop-hail-row b{color:#1a1a1a}
 .cv-pop-hail-row i{width:9px;height:9px;border-radius:50%;flex:none}
 .cv-pop-hail-more{font-size:12px}
+.cv-sv{position:fixed;inset:0;z-index:1200;background:#000;display:flex;flex-direction:column}
+.cv-sv[hidden]{display:none}
+.cv-sv-bar{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 16px;background:#111;color:#fff;font-weight:600;font-size:15px}
+.cv-sv-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-sv-x{font-size:30px;line-height:1;background:none;border:0;color:#fff;cursor:pointer;padding:0 6px}
+.cv-sv-pano{flex:1}
+.cv-sv-msg{position:absolute;top:50%;left:0;right:0;text-align:center;color:#ddd;font-size:15px;padding:0 24px}
+.cv-maptype{display:flex;background:#fff;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);overflow:hidden}
+.cv-maptype button{font:inherit;font-size:13px;font-weight:600;border:0;background:#fff;color:#333;padding:8px 12px;cursor:pointer}
+.cv-maptype button.on{background:#FC6F2C;color:#fff}
+.cv-pop-sv{display:block;width:100%;font:inherit;text-align:center;font-weight:600;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--color-border-line);color:#1a1a1a;background:#fff;cursor:pointer}
 .cv-pop-dir{display:block;text-align:center;font-weight:600;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--color-border-line);color:var(--color-fg)!important;text-decoration:none;background:var(--color-bg)}
 .cv-hold{position:absolute;z-index:700;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:4px solid rgba(252,111,44,.25);border-top-color:#FC6F2C;pointer-events:none;animation:cvHold .5s linear forwards}
 @keyframes cvHold{from{transform:rotate(0) scale(.6);opacity:.4}to{transform:rotate(720deg) scale(1);opacity:1}}
@@ -694,6 +705,11 @@ body.live .st-demo{display:none}
     <div data-draw="cvSheetBody"></div>
   </div>
 </div>
+<div class="cv-sv" id="cvSv" hidden role="dialog" aria-modal="true" aria-label="Street View">
+  <div class="cv-sv-bar"><span id="cvSvTitle">Street View</span><button type="button" class="cv-sv-x" id="cvSvClose" aria-label="Close Street View">×</button></div>
+  <div class="cv-sv-pano" id="cvSvPano"></div>
+  <p class="cv-sv-msg" id="cvSvMsg" hidden></p>
+</div>
 <div class="lightbox" id="lightbox" hidden>
   <button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button>
   <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">‹</button>
@@ -702,6 +718,7 @@ body.live .st-demo{display:none}
   <div class="lb-bar"><span id="lbCap"></span><button type="button" class="linkbtn lb-del" id="lbDel">Delete photo</button></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.gridlayer.googlemutant@0.16.0/dist/Leaflet.GoogleMutant.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.js"></script>
 <script type="text/plain" id="appMain">
@@ -1503,12 +1520,92 @@ function cvFiltered() {
 }
 
 let cvDotRenderer = null, cvMeMarker = null, cvMeCircle = null, cvWatch = null, cvLastFix = null;
+// ---------- Google Maps (basemap + Street View) ----------
+const GMAPS_KEY = 'AIzaSyDR8S4LNxnWe88lkkzYC2P4d1EeGfK2HSA';
+let gmapsP = null, cvOsm = null, cvGBase = null, cvMapType = 'map';
+try { cvMapType = localStorage.getItem('nr-map-type') || 'map'; } catch (e) {}
+function loadGoogle() {
+  if (gmapsP) return gmapsP;
+  gmapsP = new Promise((resolve, reject) => {
+    if (window.google && google.maps && google.maps.Map) return resolve();
+    window.gm_authFailure = () => { window.gmapsBroken = true; cvUseOsm(); };
+    window.__gmReady = () => resolve();
+    const sc = document.createElement('script');
+    sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + GMAPS_KEY + '&v=weekly&loading=async&callback=__gmReady';
+    sc.async = true; sc.onerror = () => reject(new Error('Google Maps did not load'));
+    document.head.append(sc);
+    setTimeout(() => reject(new Error('Google Maps timed out')), 15000);
+  });
+  gmapsP.catch(() => { gmapsP = null; });
+  return gmapsP;
+}
+function cvUseOsm() {
+  if (cvGBase) { cvMap.removeLayer(cvGBase); cvGBase = null; }
+  if (cvOsm && !cvMap.hasLayer(cvOsm)) cvOsm.addTo(cvMap);
+  cvMap.setMaxZoom(19);
+}
+async function cvSetMapType(type) {
+  cvMapType = type;
+  try { localStorage.setItem('nr-map-type', type); } catch (e) {}
+  document.querySelectorAll('.cv-maptype button').forEach((b) => b.classList.toggle('on', b.dataset.type === type));
+  if (!cvMap) return;
+  try { await loadGoogle(); } catch (e) { cvUseOsm(); return; }
+  if (window.gmapsBroken || !L.gridLayer.googleMutant) { cvUseOsm(); return; }
+  if (cvMapType !== type) return;
+  const next = L.gridLayer.googleMutant({ type: type === 'sat' ? 'hybrid' : 'roadmap', maxZoom: 21 });
+  next.addTo(cvMap); next.bringToBack();
+  if (cvGBase) cvMap.removeLayer(cvGBase);
+  cvGBase = next;
+  if (cvOsm && cvMap.hasLayer(cvOsm)) cvMap.removeLayer(cvOsm);
+  cvMap.setMaxZoom(21);
+}
+function cvAddMapType() {
+  const C = L.Control.extend({ options: { position: 'topright' }, onAdd() {
+    const box = L.DomUtil.create('div', 'cv-maptype');
+    [['map', 'Map'], ['sat', 'Satellite']].forEach(([t, label]) => {
+      const b = L.DomUtil.create('button', t === cvMapType ? 'on' : '', box);
+      b.type = 'button'; b.dataset.type = t; b.textContent = label;
+      b.addEventListener('click', () => cvSetMapType(t));
+    });
+    L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
+    return box; } });
+  cvMap.addControl(new C());
+  cvSetMapType(cvMapType);
+}
+async function cvStreetView(lat, lng, label) {
+  const box = document.getElementById('cvSv'), pano = document.getElementById('cvSvPano'), msg = document.getElementById('cvSvMsg');
+  document.getElementById('cvSvTitle').textContent = label || 'Street View';
+  pano.replaceChildren(); msg.hidden = false; msg.textContent = 'Loading Street View…';
+  if (box.hidden) { box.hidden = false; cvLock(true); }
+  try { await loadGoogle(); } catch (e) { msg.textContent = 'Couldn’t load Google right now.'; return; }
+  if (window.gmapsBroken) { msg.textContent = 'Google Maps key isn’t working yet.'; return; }
+  new google.maps.StreetViewService().getPanorama({ location: { lat, lng }, radius: 80, source: google.maps.StreetViewSource.OUTDOOR }, (data, status) => {
+    if (box.hidden) return;
+    if (status !== 'OK' || !data) { msg.textContent = 'No Street View near this spot.'; return; }
+    const at = data.location.latLng, r = Math.PI / 180;
+    const y = Math.sin((lng - at.lng()) * r) * Math.cos(lat * r);
+    const x = Math.cos(at.lat() * r) * Math.sin(lat * r) - Math.sin(at.lat() * r) * Math.cos(lat * r) * Math.cos((lng - at.lng()) * r);
+    const heading = (Math.atan2(y, x) / r + 360) % 360;
+    msg.hidden = true;
+    new google.maps.StreetViewPanorama(pano, { pano: data.location.pano, pov: { heading, pitch: 5 }, zoom: 0,
+      addressControl: false, fullscreenControl: false, motionTracking: false, motionTrackingControl: false });
+  });
+}
+function cvCloseStreetView() {
+  const box = document.getElementById('cvSv');
+  if (box.hidden) return;
+  box.hidden = true; document.getElementById('cvSvPano').replaceChildren(); cvLock(false);
+}
+document.getElementById('cvSvClose').addEventListener('click', cvCloseStreetView);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cvCloseStreetView(); });
+
 let cvMap = null, cvLayer = null, cvRoofLayer = null, cvDraft = null, cvDraftMarker = null;
 function cvShow() {
   if (!window.L) { document.getElementById('cvMap').textContent = 'The map could not load.'; return; }
   if (!cvMap) {
     cvMap = L.map('cvMap', { zoomControl: true }).setView([30.53, -97.68], 11);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(cvMap);
+    cvOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(cvMap);
+    cvAddMapType();
     cvDotRenderer = L.canvas({ tolerance: 14, padding: 0.3 });
     cvRoofLayer = L.layerGroup().addTo(cvMap);
     cvLayer = L.layerGroup().addTo(cvMap);
@@ -1532,7 +1629,9 @@ function cvShow() {
       d.target = '_blank'; d.rel = 'noopener';
       box.className = 'cv-pop-acts';
       const hail = document.createElement('div'); hail.className = 'cv-pop-hail'; hail.textContent = 'Checking hail…';
-      box.append(addr, hail, b, d);
+      const sv = document.createElement('button'); sv.type = 'button'; sv.className = 'cv-pop-sv'; sv.textContent = '👀 Street View';
+      sv.addEventListener('click', () => cvStreetView(ev.latlng.lat, ev.latlng.lng, found || 'Street View'));
+      box.append(addr, hail, b, d, sv);
       const pop = L.popup({ closeButton: false, closeOnClick: false }).setLatLng(ev.latlng).setContent(box).openOn(cvMap);
       cvReverse(ev.latlng.lat, ev.latlng.lng).then((a) => {
         found = a;
@@ -1801,6 +1900,9 @@ dash.draw('cvSheetBody', (el) => {
   acts.append(dir);
   const digits = String(k.phone || '').replace(/[^\d+]/g, '');
   if (digits.length >= 7) { const call = mk('a', '', '📞 Call'); call.href = 'tel:' + digits; acts.append(call); }
+  const sv = mk('button', '', '👀 Street View'); sv.type = 'button';
+  sv.addEventListener('click', () => cvStreetView(k.lat, k.lng, k.address));
+  acts.append(sv);
   const zoom = mk('button', '', '🔍 Zoom in'); zoom.type = 'button';
   zoom.addEventListener('click', () => { cvCloseSheet(); cvMap.setView([k.lat, k.lng], 19); });
   acts.append(zoom);
