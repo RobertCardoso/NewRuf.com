@@ -29,7 +29,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(-
 .wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
 .dash-select{font:inherit;font-size:14px;color:var(--color-fg);background-color:var(--color-panel);border:1px solid var(--color-border-line);border-radius:8px;padding:6px 10px}
 .dash-skeleton{}
-.appbar{position:sticky;top:0;z-index:10;background:var(--color-panel);border-bottom:1px solid var(--color-border-line)}
+.appbar{position:sticky;top:0;z-index:500;background:var(--color-panel);border-bottom:1px solid var(--color-border-line)}
 .appbar-in{max-width:1100px;margin:0 auto;padding:0 16px;height:60px;display:flex;align-items:center;gap:20px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;white-space:nowrap}
 .brand-mark{width:32px;height:32px;border-radius:8px;background:var(--series-1);display:grid;place-items:center;color:#fff}
@@ -168,7 +168,8 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-sheet .cv-results button{padding:10px 6px;font-size:14px}
 .cv-sheet h4{margin:4px 0 0;font-size:13px;color:var(--color-fg-muted);font-weight:600}
 .cv-map-card{padding:0;overflow:hidden;margin-bottom:var(--cds-gap-lg)}
-.cv-map{height:min(60vh,460px);width:100%;background:var(--color-border-line)}
+.cv-map{height:min(60vh,460px);width:100%;background:var(--color-border-line);position:relative;z-index:0;isolation:isolate}
+.cv-map-card{position:relative;z-index:0;isolation:isolate}
 .cv-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px 0;font-size:12px;color:var(--color-fg-muted)}
 .cv-legend span{display:inline-flex;align-items:center;gap:5px}
 .cv-legend i{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
