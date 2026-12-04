@@ -194,6 +194,12 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-pop-acts{display:flex;flex-direction:column;gap:8px;min-width:170px}
 .cv-pop-acts .add-btn{width:100%}
 .cv-pop-addr{font-weight:700;font-size:14px;line-height:1.3;padding-bottom:6px;border-bottom:1px solid var(--color-border-line);max-width:220px}
+.cv-pop-hail{font-size:13px;line-height:1.35;color:#555;padding-bottom:6px;border-bottom:1px solid var(--color-border-line);max-width:220px}
+.cv-pop-hail-h{font-weight:700;color:#1a1a1a;margin-bottom:2px}
+.cv-pop-hail-row{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.cv-pop-hail-row b{color:#1a1a1a}
+.cv-pop-hail-row i{width:9px;height:9px;border-radius:50%;flex:none}
+.cv-pop-hail-more{font-size:12px}
 .cv-pop-dir{display:block;text-align:center;font-weight:600;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--color-border-line);color:var(--color-fg)!important;text-decoration:none;background:var(--color-bg)}
 .cv-hold{position:absolute;z-index:700;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:4px solid rgba(252,111,44,.25);border-top-color:#FC6F2C;pointer-events:none;animation:cvHold .5s linear forwards}
 @keyframes cvHold{from{transform:rotate(0) scale(.6);opacity:.4}to{transform:rotate(720deg) scale(1);opacity:1}}
@@ -1410,11 +1416,28 @@ function cvShow() {
       d.href = 'https://www.google.com/maps/dir/?api=1&destination=' + ev.latlng.lat.toFixed(6) + ',' + ev.latlng.lng.toFixed(6);
       d.target = '_blank'; d.rel = 'noopener';
       box.className = 'cv-pop-acts';
-      box.append(addr, b, d);
+      const hail = document.createElement('div'); hail.className = 'cv-pop-hail'; hail.textContent = 'Checking hail…';
+      box.append(addr, hail, b, d);
       const pop = L.popup({ closeButton: false, closeOnClick: false }).setLatLng(ev.latlng).setContent(box).openOn(cvMap);
       cvReverse(ev.latlng.lat, ev.latlng.lng).then((a) => {
         found = a;
         addr.textContent = a || 'Address not found here';
+        pop.update();
+      });
+      cvHailHere(ev.latlng.lat, ev.latlng.lng).then((rows) => {
+        hail.replaceChildren();
+        if (rows === null) { hail.textContent = 'Couldn’t check hail right now.'; pop.update(); return; }
+        if (!rows.length) { hail.textContent = 'No hail within 2 mi in the last 12 months.'; pop.update(); return; }
+        const h = document.createElement('div'); h.className = 'cv-pop-hail-h'; h.textContent = 'Hail within 2 mi';
+        hail.append(h);
+        rows.slice(0, 4).forEach((r) => {
+          const line = document.createElement('div'); line.className = 'cv-pop-hail-row';
+          const dot = document.createElement('i'); dot.style.background = hailColor((Date.now() - r.t) / 864e5);
+          const sz = document.createElement('b'); sz.textContent = (r.size ? r.size + '″' : 'small');
+          line.append(dot, r.label + ' · ', sz, r.ground ? ' · reported' : ' · radar');
+          hail.append(line);
+        });
+        if (rows.length > 4) { const more = document.createElement('div'); more.className = 'cv-pop-hail-more'; more.textContent = '+' + (rows.length - 4) + ' more days'; hail.append(more); }
         pop.update();
       });
     };
@@ -1527,6 +1550,27 @@ async function fetchHail(days) {
   const out = { radar, reports, radarOk, lsrOk: !!lsr.features };
   hailCache[days] = out;
   return out;
+}
+// hail days near one spot (last 12 months): one row per storm day, biggest size that day
+async function cvHailHere(lat, lng) {
+  let data;
+  try { data = await fetchHail(365); } catch (e) { return null; }
+  if (!data.radarOk && !data.lsrOk) return null;
+  const km = (a, b) => { const x = (b.lng - a.lng) * 111.32 * Math.cos(a.lat * Math.PI / 180), y = (b.lat - a.lat) * 110.57; return Math.hypot(x, y); };
+  const here = { lat, lng }, days = {};
+  const add = (r, ground) => {
+    if (km(here, r) > 3.2) return;
+    const t = new Date(r.at).getTime(); if (!t) return;
+    const key = new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+    const d = days[key] || (days[key] = { key, t, size: 0, ground: false });
+    if (r.size > d.size) d.size = r.size;
+    if (ground) d.ground = true;
+    d.t = Math.max(d.t, t);
+  };
+  data.radar.forEach((r) => add(r, false));
+  data.reports.forEach((r) => add(r, true));
+  return Object.values(days).sort((a, b) => b.key.localeCompare(a.key)).map((d) => ({ ...d,
+    label: new Date(d.key + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) }));
 }
 async function cvHail() {
   if (!cvMap) return;
