@@ -179,7 +179,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-pop-acts{display:flex;flex-direction:column;gap:8px;min-width:170px}
 .cv-pop-acts .add-btn{width:100%}
 .cv-pop-dir{display:block;text-align:center;font-weight:600;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--color-border-line);color:var(--color-fg)!important;text-decoration:none;background:var(--color-bg)}
-.cv-hold{position:absolute;z-index:700;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:4px solid rgba(252,111,44,.25);border-top-color:#FC6F2C;pointer-events:none;animation:cvHold 2s linear forwards}
+.cv-hold{position:absolute;z-index:700;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:4px solid rgba(252,111,44,.25);border-top-color:#FC6F2C;pointer-events:none;animation:cvHold 1.2s linear forwards}
 @keyframes cvHold{from{transform:rotate(0) scale(.6);opacity:.4}to{transform:rotate(720deg) scale(1);opacity:1}}
 .cv-gps-msg{flex-basis:100%;margin:0;font-size:13px;color:var(--color-fg)}
 .cv-gps-msg:empty{display:none}
@@ -425,7 +425,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
     </div>
     <div class="cv-actions">
       <button type="button" class="primary add-btn cv-log" id="cvLogHere">📍 Log a door here</button>
-      <span class="nr-sub">or hold your finger on the map for 2 seconds · hold a dot for details</span>
+      <span class="nr-sub">or hold your finger on the map for a second · hold a dot for details</span>
       <p class="cv-gps-msg" id="cvGpsMsg" role="status"></p>
     </div>
   </section>
@@ -1665,7 +1665,7 @@ function cvBindLongPress() {
       cvSuppressClick = Date.now(); cvSkipClick = true; setTimeout(() => { cvSkipClick = false; }, 1500);
       if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {}
       cvMapMenu(cvMap.containerPointToLatLng(startPt));
-    }, 2000);
+    }, 1200);
   });
   box.addEventListener('pointermove', (ev) => {
     if ((!tDot && !tMap) || !startPt) return;
