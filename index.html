@@ -176,6 +176,15 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-legend i.roof{border-radius:3px}
 .cv-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px 14px}
 .cv-form{margin-bottom:var(--cds-gap-lg)}
+/* phones: 16px inputs stop iPhone from zooming in (which pushed the form off screen) */
+.field input,.field select,.field textarea,.cv-form textarea{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.field input[type=date],.field input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-height:44px;display:block}
+@media (max-width:700px){
+  .field input,.field select,.field textarea,.cv-form textarea,.dash-select,#email,#password{font-size:16px!important}
+}
+.cv-modal .cv-form{overflow-x:hidden}
+.cv-modal .cv-form *{max-width:100%}
+
 .cv-modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;touch-action:none;overscroll-behavior:contain}
 .cv-modal[hidden]{display:none}
 .cv-modal .cv-form{width:100%;max-width:560px;margin:0;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom));touch-action:pan-y;overscroll-behavior:contain;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
