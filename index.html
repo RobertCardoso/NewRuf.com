@@ -153,9 +153,9 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-hail-status{flex-basis:100%;font-style:italic}
 
 .cv-map{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.cv-sheet{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:center;pointer-events:none}
+.cv-sheet{position:fixed;inset:0;z-index:1000;display:flex;justify-content:center;align-items:flex-end;background:rgba(0,0,0,.35);touch-action:none;overscroll-behavior:contain}
 .cv-sheet[hidden]{display:none}
-.cv-sheet-in{pointer-events:auto;width:100%;max-width:560px;background:var(--color-panel);border:1px solid var(--color-border-line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:18px 18px calc(18px + env(safe-area-inset-bottom));position:relative;max-height:75vh;overflow:auto}
+.cv-sheet-in{touch-action:pan-y;overscroll-behavior:contain;width:100%;max-width:560px;background:var(--color-panel);border:1px solid var(--color-border-line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:18px 18px calc(18px + env(safe-area-inset-bottom));position:relative;max-height:75vh;overflow:auto}
 .cv-sheet-x{position:absolute;top:8px;right:12px;font-size:28px;background:none;border:0;color:var(--color-fg-muted);cursor:pointer;line-height:1}
 .cv-sheet h3{margin:0 0 2px;font-size:18px;display:flex;align-items:center;gap:8px;padding-right:30px}
 .cv-sheet .cv-sub{color:var(--color-fg-muted);font-size:13px;margin:0 0 12px}
@@ -1545,13 +1545,39 @@ function cvNearestKnock(containerPt, maxPx) {
   });
   return best;
 }
+let cvLockY = 0;
+function cvLock(on) {
+  const b = document.body;
+  const mapOps = ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard'];
+  if (on) {
+    cvLockY = window.scrollY;
+    b.style.position = 'fixed'; b.style.top = -cvLockY + 'px'; b.style.left = '0'; b.style.right = '0'; b.style.overflow = 'hidden';
+    if (cvMap) mapOps.forEach((h) => cvMap[h] && cvMap[h].disable());
+  } else {
+    b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = ''; b.style.overflow = '';
+    window.scrollTo(0, cvLockY);
+    if (cvMap) mapOps.forEach((h) => cvMap[h] && cvMap[h].enable());
+  }
+}
 function cvOpenSheet(k) {
+  const wasOpen = !!cvSheetKnock;
   cvSheetKnock = k; cvMap.closePopup();
   document.getElementById('cvSheet').hidden = false;
+  if (!wasOpen) cvLock(true);
   dash.draw('cvSheetBody');
   if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
 }
-function cvCloseSheet() { cvSheetKnock = null; document.getElementById('cvSheet').hidden = true; }
+function cvCloseSheet() { if (!cvSheetKnock) return; cvSheetKnock = null; document.getElementById('cvSheet').hidden = true; cvLock(false); }
+(function () {
+  const sh = document.getElementById('cvSheet'); let down = null;
+  sh.addEventListener('pointerdown', (ev) => { down = ev.target.id === 'cvSheet' ? [ev.clientX, ev.clientY] : null; });
+  sh.addEventListener('click', (ev) => {
+    if (ev.target.id === 'cvSheet' && down && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) < 8) cvCloseSheet();
+    down = null;
+  });
+  sh.addEventListener('touchmove', (ev) => { if (!ev.target.closest('.cv-sheet-in')) ev.preventDefault(); }, { passive: false });
+})();
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && cvSheetKnock) cvCloseSheet(); });
 document.getElementById('cvSheetClose').addEventListener('click', cvCloseSheet);
 const fmtWhen = (iso) => new Date(iso).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -1580,7 +1606,7 @@ dash.draw('cvSheetBody', (el) => {
   const digits = String(k.phone || '').replace(/[^\d+]/g, '');
   if (digits.length >= 7) { const call = mk('a', '', '📞 Call'); call.href = 'tel:' + digits; acts.append(call); }
   const zoom = mk('button', '', '🔍 Zoom in'); zoom.type = 'button';
-  zoom.addEventListener('click', () => { cvMap.setView([k.lat, k.lng], 19); });
+  zoom.addEventListener('click', () => { cvCloseSheet(); cvMap.setView([k.lat, k.lng], 19); });
   acts.append(zoom);
 
   const upd = mk('h4', '', 'Update result');
