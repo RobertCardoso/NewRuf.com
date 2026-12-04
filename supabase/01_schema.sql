@@ -162,6 +162,14 @@ create policy "rep photos read"  on storage.objects for select to authenticated 
 create policy "rep photos admin" on storage.objects for all to authenticated
   using (bucket_id = 'rep-photos' and public.is_admin()) with check (bucket_id = 'rep-photos' and public.is_admin());
 
+-- ───────────── table permissions for signed-in users (new projects don't grant these by default) ─────────────
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
+
 -- ───────────── after running this ─────────────
 -- 1) Authentication → Users → "Add user" → create your admin login (email + password, tick "Auto Confirm").
 -- 2) Then run, with that email:
