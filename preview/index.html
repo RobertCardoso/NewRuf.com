@@ -159,6 +159,10 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-legend i.roof{border-radius:3px}
 .cv-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px 14px}
 .cv-form{margin-bottom:var(--cds-gap-lg)}
+.cv-gps-msg{flex-basis:100%;margin:0;font-size:13px;color:var(--color-fg)}
+.cv-gps-msg:empty{display:none}
+.cv-locate{width:34px;height:34px;font-size:20px;line-height:1;background:#fff;color:#2563EB;border:2px solid rgba(0,0,0,.2);border-radius:4px;cursor:pointer;background-clip:padding-box}
+.cv-log{font-size:16px;padding:12px 18px}
 .cv-form h2{margin:0 0 10px;font-size:18px}
 .cv-form textarea{font:inherit;font-size:15px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:8px;padding:10px 12px;resize:vertical}
 .cv-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
@@ -400,6 +404,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
     <div class="cv-actions">
       <button type="button" class="primary add-btn cv-log" id="cvLogHere">📍 Log a door here</button>
       <span class="nr-sub">or tap the map where the house is</span>
+      <p class="cv-gps-msg" id="cvGpsMsg" role="status"></p>
     </div>
   </section>
 
@@ -1329,12 +1334,14 @@ function cvFiltered() {
   }).sort((a, b) => b.at.localeCompare(a.at));
 }
 
+let cvDotRenderer = null, cvMeMarker = null, cvMeCircle = null, cvWatch = null, cvLastFix = null;
 let cvMap = null, cvLayer = null, cvRoofLayer = null, cvDraft = null, cvDraftMarker = null;
 function cvShow() {
   if (!window.L) { document.getElementById('cvMap').textContent = 'The map could not load.'; return; }
   if (!cvMap) {
     cvMap = L.map('cvMap', { zoomControl: true }).setView([30.53, -97.68], 11);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(cvMap);
+    cvDotRenderer = L.canvas({ tolerance: 14, padding: 0.3 });
     cvRoofLayer = L.layerGroup().addTo(cvMap);
     cvLayer = L.layerGroup().addTo(cvMap);
     const roofIcon = L.divIcon({ className: 'cv-roof-icon', html: '⌂', iconSize: [18, 18] });
@@ -1344,7 +1351,17 @@ function cvShow() {
       box.append(Object.assign(document.createElement('b'), { textContent: 'New Rüf roof · ' + r.job }), document.createElement('br'), r.label);
       m.bindPopup(box); cvRoofLayer.addLayer(m);
     });
-    cvMap.on('click', (ev) => cvStartDraft(ev.latlng.lat, ev.latlng.lng));
+    cvMap.on('click', (ev) => {
+      const box = document.createElement('div');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'primary add-btn'; b.textContent = 'Log a door here';
+      b.addEventListener('click', () => { cvMap.closePopup(); cvStartDraft(ev.latlng.lat, ev.latlng.lng); });
+      box.append(b);
+      L.popup({ closeButton: false }).setLatLng(ev.latlng).setContent(box).openOn(cvMap);
+    });
+    const Locate = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+      const b = L.DomUtil.create('button', 'cv-locate'); b.type = 'button'; b.title = 'Show my location'; b.setAttribute('aria-label', 'Show my location'); b.textContent = '◎';
+      L.DomEvent.disableClickPropagation(b); b.addEventListener('click', () => cvLocate(true)); return b; } });
+    cvMap.addControl(new Locate());
     cvMap.attributionControl.addAttribution('Hail: NOAA NCEI radar, NWS reports via Iowa State');
     setTimeout(cvHail, 300);
   }
@@ -1355,7 +1372,7 @@ function cvRender(fit) {
   cvLayer.clearLayers();
   const list = cvFiltered();
   list.forEach((k) => {
-    const m = L.circleMarker([k.lat, k.lng], { radius: 7, color: '#fff', weight: 2, fillColor: cvColor(k.result), fillOpacity: 1 });
+    const m = L.circleMarker([k.lat, k.lng], { renderer: cvDotRenderer, radius: 10, color: '#fff', weight: 3, fillColor: cvColor(k.result), fillOpacity: 1 });
     const box = document.createElement('div');
     box.append(Object.assign(document.createElement('b'), { textContent: k.result }), document.createElement('br'), k.address, document.createElement('br'),
       new Date(k.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + (CURRENT.rep ? '' : ' · ' + k.rep));
@@ -1528,20 +1545,58 @@ async function cvStartDraft(lat, lng) {
 }
 function cvCloseForm() { cvForm.hidden = true; cvDraft = null; if (cvDraftMarker) { cvDraftMarker.remove(); cvDraftMarker = null; } }
 document.getElementById('cvCancel').addEventListener('click', cvCloseForm);
+function cvGpsHelp(err) {
+  if (err && err.code === 1) {
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    return ios
+      ? 'Location is blocked. On iPhone: Settings → Privacy & Security → Location Services → turn it on, then scroll to Safari Websites → “While Using the App”. Then reload this page.'
+      : 'Location is blocked. In Chrome, tap the icon left of the address → Permissions → Location → Allow, then reload this page.';
+  }
+  if (err && err.code === 2) return 'Your phone couldn’t find its location. Make sure Location/GPS is turned on.';
+  if (err && err.code === 3) return 'Finding your location took too long. Step outside or try again.';
+  if (!window.isSecureContext) return 'Location only works on the secure (https) link.';
+  return 'This browser can’t share your location. Try opening the link in Safari or Chrome.';
+}
+function cvShowMe(pos) {
+  const ll = [pos.coords.latitude, pos.coords.longitude];
+  cvLastFix = { lat: ll[0], lng: ll[1], acc: pos.coords.accuracy, at: Date.now() };
+  if (!cvMeMarker) {
+    cvMeCircle = L.circle(ll, { radius: pos.coords.accuracy, color: '#2563EB', weight: 1, fillColor: '#3B82F6', fillOpacity: 0.12, interactive: false }).addTo(cvMap);
+    cvMeMarker = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563EB', fillOpacity: 1, interactive: false }).addTo(cvMap);
+  } else { cvMeMarker.setLatLng(ll); cvMeCircle.setLatLng(ll).setRadius(pos.coords.accuracy); }
+}
+function cvGetPosition() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(null);
+    navigator.geolocation.getCurrentPosition(res, (e1) => {
+      if (e1 && e1.code === 1) return rej(e1);
+      navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
+  });
+}
+function cvLocate(center) {
+  const st = document.getElementById('cvGpsMsg');
+  st.textContent = 'Finding your location…';
+  cvGetPosition().then((pos) => {
+    cvShowMe(pos); st.textContent = 'Blue dot = you (within ' + Math.round(pos.coords.accuracy) + ' m).';
+    if (center) cvMap.setView([pos.coords.latitude, pos.coords.longitude], 18);
+    if (!cvWatch && navigator.geolocation) cvWatch = navigator.geolocation.watchPosition(cvShowMe, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
+  }).catch((err) => { st.textContent = cvGpsHelp(err); });
+}
 document.getElementById('cvLogHere').addEventListener('click', () => {
-  const btn = document.getElementById('cvLogHere');
-  if (!navigator.geolocation) { cvStartDraft(cvMap.getCenter().lat, cvMap.getCenter().lng); return; }
-  btn.disabled = true; btn.textContent = 'Finding you…';
-  navigator.geolocation.getCurrentPosition((pos) => {
+  const btn = document.getElementById('cvLogHere'), st = document.getElementById('cvGpsMsg');
+  if (cvLastFix && Date.now() - cvLastFix.at < 20000) { cvMap.setView([cvLastFix.lat, cvLastFix.lng], 18); cvStartDraft(cvLastFix.lat, cvLastFix.lng); return; }
+  btn.disabled = true; btn.textContent = 'Finding you…'; st.textContent = '';
+  cvGetPosition().then((pos) => {
     btn.disabled = false; btn.textContent = '📍 Log a door here';
+    cvShowMe(pos);
+    if (!cvWatch && navigator.geolocation) cvWatch = navigator.geolocation.watchPosition(cvShowMe, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
     cvMap.setView([pos.coords.latitude, pos.coords.longitude], 18);
     cvStartDraft(pos.coords.latitude, pos.coords.longitude);
-  }, () => {
+  }).catch((err) => {
     btn.disabled = false; btn.textContent = '📍 Log a door here';
-    const m = document.getElementById('cvMsg');
-    cvStartDraft(cvMap.getCenter().lat, cvMap.getCenter().lng);
-    m.textContent = 'Couldn’t get your location, so the pin is at the map center. Tap the map to move it.';
-  }, { enableHighAccuracy: true, timeout: 12000 });
+    st.textContent = cvGpsHelp(err) + ' You can still tap the map where the house is.';
+  });
 });
 cvForm.addEventListener('submit', (ev) => {
   ev.preventDefault();
