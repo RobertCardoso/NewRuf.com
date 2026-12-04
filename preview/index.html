@@ -1486,7 +1486,7 @@ async function cvHail() {
   if (!data.radarOk && !data.lsrOk) status.textContent = 'Couldn’t reach the hail data right now. Try again later.';
   else if (!radar.length && !reports.length) status.textContent = 'No hail' + sizeTxt + ' around Austin in this period.';
   else status.textContent = radar.length + ' radar detections and ' + reports.length + ' ground reports' + sizeTxt + '. Most recent: ' +
-    new Date(last).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + '. Tap a dot for the ground report.';
+    new Date(last).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + '. Tap a size pill for the ground report.';
 }
 ['cvHail', 'cvHailSize'].forEach((id) => document.getElementById(id).addEventListener('change', cvHail));
 
