@@ -1,0 +1,76 @@
+// New Rüf — admin-users (Supabase Edge Function)
+// Lets an ADMIN create logins and reset passwords from the app.
+// The service key never leaves Supabase: it's read from the function's environment.
+// Deploy: Supabase → Edge Functions → Deploy a new function → Via Editor → name "admin-users" → paste → Deploy.
+
+import { createClient } from "npm:@supabase/supabase-js@2.110.0";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const ROLES = new Set(["admin", "supervisor", "rep"]);
+const clean = (v: unknown, max = 120) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const auth = req.headers.get("Authorization") ?? "";
+
+  // 1) who is calling? must be a signed-in, active admin
+  const admin = createClient(url, service, { auth: { persistSession: false } });
+  const token = auth.replace(/^Bearer\s+/i, "");
+  const { data: who } = await admin.auth.getUser(token);
+  if (!who?.user) return json({ error: "Please sign in again." }, 401);
+  const { data: me } = await admin.from("profiles").select("role, active").eq("id", who.user.id).maybeSingle();
+  if (!me || me.role !== "admin" || me.active === false) return json({ error: "Only admins can do this." }, 403);
+
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
+  const action = clean(body.action, 30);
+
+  // 2) create a login + profile
+  if (action === "create") {
+    const email = clean(body.email, 200).toLowerCase();
+    const password = typeof body.password === "string" ? body.password : "";
+    const full_name = clean(body.full_name);
+    const role = ROLES.has(clean(body.role, 20)) ? clean(body.role, 20) : "rep";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Type a valid email." }, 400);
+    if (password.length < 8) return json({ error: "Password needs at least 8 characters." }, 400);
+    if (!full_name) return json({ error: "Type the person's name." }, 400);
+
+    const { data: created, error } = await admin.auth.admin.createUser({
+      email, password, email_confirm: true, user_metadata: { full_name },
+    });
+    if (error) return json({ error: /already/i.test(error.message) ? "There is already a login with this email." : error.message }, 400);
+
+    const supervisor_id = role === "rep" && clean(body.supervisor_id, 60) ? clean(body.supervisor_id, 60) : null;
+    const { error: pErr } = await admin.from("profiles").upsert({
+      id: created.user.id, email, full_name, role,
+      title: clean(body.title) || (role === "supervisor" ? "Sales Supervisor" : role === "admin" ? "Admin" : "Sales Rep"),
+      phone: clean(body.phone, 30) || null, supervisor_id, active: true,
+    });
+    if (pErr) return json({ error: pErr.message }, 400);
+    return json({ ok: true, id: created.user.id });
+  }
+
+  // 3) set a new password for someone
+  if (action === "reset_password") {
+    const id = clean(body.id, 60);
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!id) return json({ error: "Missing person." }, 400);
+    if (password.length < 8) return json({ error: "Password needs at least 8 characters." }, 400);
+    const { error } = await admin.auth.admin.updateUserById(id, { password });
+    if (error) return json({ error: error.message }, 400);
+    return json({ ok: true });
+  }
+
+  return json({ error: "Unknown action" }, 400);
+});

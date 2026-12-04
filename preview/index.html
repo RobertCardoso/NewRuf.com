@@ -222,6 +222,16 @@ body.live .live-badge{display:inline-block}
 .sup-only{display:none}
 .role-supervisor .sup-only{display:inline}
 .role-supervisor .sup-hide{display:none}
+
+.st-legend{font-size:13px;color:var(--color-fg-muted)}
+.st-table td{vertical-align:middle}
+.st-table select,.st-table input[type=text]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--color-border-line);border-radius:6px;background:var(--color-bg);color:var(--color-fg);max-width:180px}
+.st-table .muted{color:var(--color-fg-muted)}
+.st-table tr.off td{opacity:.5}
+.st-switch{width:40px;height:22px;accent-color:var(--series-1)}
+.st-saved{color:var(--color-ok);font-size:12px;margin-left:6px}
+body.live .st-demo{display:none}
+.add-btn:disabled{opacity:.45;cursor:not-allowed}
 .rep-only{display:none}
 .role-rep .rep-only{display:inline}
 .role-rep .admin-only{display:none!important}
@@ -292,7 +302,7 @@ body.live .live-badge{display:inline-block}
       <a href="#production" class="active admin-only" data-tab="production">Production</a>
       <a href="#reps" data-tab="reps"><span class="admin-only">Sales reps</span><span class="rep-only">My dashboard</span></a>
       <a href="#canvass" data-tab="canvass">Canvassing</a>
-      <a class="soon" title="Coming soon">Settings</a>
+      <a href="#settings" data-tab="settings" class="admin-only sup-hide">Settings</a>
     </nav>
     <div class="user"><span class="avatar" id="avatar">A</span><span class="uname" id="uname">Admin</span><span class="live-badge">LIVE</span><button class="linkbtn" id="signout" type="button">Sign out</button></div>
   </div>
@@ -405,6 +415,61 @@ body.live .live-badge{display:inline-block}
       </table>
     </div>
   </section>
+</section>
+
+<section class="nr-tab" id="tab-settings" hidden>
+  <h1>Team &amp; logins</h1>
+  <p class="nr-lead" id="stLead">Add people, choose what they can see, and put reps on a supervisor’s team.</p>
+  <p class="nr-note st-demo">Demo: this list is read-only. Sign in with a live admin account to manage real logins.</p>
+  <div class="nr-tablebar">
+    <div class="st-legend"><b>Admin</b> sees everything · <b>Supervisor</b> sees their team · <b>Rep</b> sees only their own</div>
+    <button type="button" class="primary add-btn" id="stAddBtn">+ Add person</button>
+  </div>
+  <section class="nr-card nr-sec">
+    <div class="nr-scroll">
+      <table class="st-table">
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team (supervisor)</th><th>Title</th><th>Phone</th><th>Active</th><th></th></tr></thead>
+        <tbody id="stBody"></tbody>
+      </table>
+    </div>
+    <p class="nr-sub" id="stStatus" role="status"></p>
+  </section>
+
+  <div class="cv-modal" id="stModal" hidden>
+    <form class="nr-card cv-form" id="stForm" role="dialog" aria-modal="true" aria-labelledby="stFormTitle">
+      <h2 id="stFormTitle">Add person</h2>
+      <div class="add-grid">
+        <label class="field">Full name<input name="full_name" required maxlength="80" autocomplete="off"></label>
+        <label class="field">Email<input name="email" type="email" required maxlength="200" autocomplete="off"></label>
+        <label class="field">Role<select class="dash-select" name="role"><option value="rep">Rep</option><option value="supervisor">Supervisor</option><option value="admin">Admin</option></select></label>
+        <label class="field st-sup">Team (supervisor)<select class="dash-select" name="supervisor_id"></select></label>
+        <label class="field">Title<input name="title" maxlength="60" placeholder="e.g. Sales Rep"></label>
+        <label class="field">Phone<input name="phone" type="tel" maxlength="30"></label>
+        <label class="field">Temporary password<input name="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      </div>
+      <p class="nr-sub">Send them the email and this password. They can sign in at app.newruf.com right away.</p>
+      <p class="add-msg" id="stMsg" role="alert"></p>
+      <div class="add-actions">
+        <button type="button" class="linkbtn" id="stGen">Generate password</button>
+        <button type="button" class="linkbtn" id="stCancel">Cancel</button>
+        <button type="submit" class="primary add-btn">Create login</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="cv-modal" id="stPwModal" hidden>
+    <form class="nr-card cv-form" id="stPwForm" role="dialog" aria-modal="true" aria-labelledby="stPwTitle">
+      <h2 id="stPwTitle">New password</h2>
+      <p class="nr-sub" id="stPwWho"></p>
+      <label class="field">New password<input name="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <p class="add-msg" id="stPwMsg" role="alert"></p>
+      <div class="add-actions">
+        <button type="button" class="linkbtn" id="stPwGen">Generate</button>
+        <button type="button" class="linkbtn" id="stPwCancel">Cancel</button>
+        <button type="submit" class="primary add-btn">Save password</button>
+      </div>
+    </form>
+  </div>
 </section>
 
 <section class="nr-tab" id="tab-canvass" hidden>
@@ -874,10 +939,11 @@ let lastTab = 'production';
 function openTab(name) {
   if (window.cvCloseSheet && name !== 'canvass') { try { cvCloseSheet(); cvCloseForm(); } catch (e) {} }
   if (window.CURRENT && CURRENT.rep && name !== 'reps' && name !== 'job' && name !== 'canvass') name = 'reps';
+  if (window.CURRENT && CURRENT.role === 'supervisor' && name === 'settings') name = 'production';
   if (name !== 'job') lastTab = name;
   document.querySelectorAll('.nr-tab').forEach((t) => { t.hidden = t.id !== 'tab-' + name; });
   document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.classList.toggle('active', a.dataset.tab === (name === 'job' ? lastTab : name)));
-  requestAnimationFrame(() => { dash.redraw(); if (name === 'canvass' && window.cvShow) cvShow(); });
+  requestAnimationFrame(() => { dash.redraw(); if (name === 'canvass' && window.cvShow) cvShow(); if (name === 'settings' && window.stLoad) stLoad(); });
 }
 document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.addEventListener('click', (ev) => {
   ev.preventDefault();
@@ -886,6 +952,7 @@ document.querySelectorAll('.nav a[data-tab]').forEach((a) => a.addEventListener(
 }));
 if (location.hash === '#reps') openTab('reps');
 if (location.hash === '#canvass') openTab('canvass');
+if (location.hash === '#settings') openTab('settings');
 const bootJob = (location.hash.match(/^#job\/(.+)$/) || [])[1];
 
 // ---------- sales reps ----------
@@ -1890,6 +1957,137 @@ cvForm.addEventListener('submit', (ev) => {
   DATA.reps.forEach((r) => repSel.append(new Option(r.name, r.name)));
   CV_RESULTS.forEach((r) => resSel.append(new Option(r.label, r.key)));
   ['cvDay', 'cvRep', 'cvResult'].forEach((id) => document.getElementById(id).addEventListener('change', () => cvRender(true)));
+})();
+
+// ---------- settings: team & logins ----------
+let stPeople = [], stPwFor = null;
+const ROLE_LABEL = { admin: 'Admin', supervisor: 'Supervisor', rep: 'Rep' };
+function stGenPw() {
+  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', b = new Uint32Array(12);
+  crypto.getRandomValues(b); return Array.from(b, (x) => a[x % a.length]).join('');
+}
+async function stLoad() {
+  const status = document.getElementById('stStatus');
+  if (!window.LIVE) {
+    stPeople = [{ id: 'demo-admin', full_name: 'Admin', email: 'admin@newruf.com', role: 'admin', title: 'Admin', phone: '', active: true }]
+      .concat(DATA.reps.map((r) => ({ id: r.id, full_name: r.name, email: r.id + '@newruf.com', role: 'rep', title: r.role, phone: r.phone, active: true })));
+    stRender(); status.textContent = ''; return;
+  }
+  status.textContent = 'Loading…';
+  const { data, error } = await SB.from('profiles').select('id,email,full_name,role,title,phone,active,supervisor_id').order('full_name');
+  if (error) { status.textContent = 'Couldn’t load the team: ' + error.message; return; }
+  stPeople = data; status.textContent = ''; stRender();
+}
+function stSupervisors() { return stPeople.filter((p) => p.role === 'supervisor' && p.active !== false); }
+async function stSave(id, patch, cell) {
+  if (!window.LIVE) return;
+  const { error } = await SB.from('profiles').update(patch).eq('id', id);
+  if (error) { alertSoft('Couldn’t save: ' + error.message); stLoad(); return; }
+  Object.assign(stPeople.find((p) => p.id === id) || {}, patch);
+  if (cell) { const t = document.createElement('span'); t.className = 'st-saved'; t.textContent = 'Saved'; cell.append(t); setTimeout(() => t.remove(), 1500); }
+  if ('role' in patch || 'supervisor_id' in patch || 'active' in patch) stRender();
+}
+function stRender() {
+  const tb = document.getElementById('stBody'), live = !!window.LIVE, sups = stSupervisors();
+  const meId = live ? LIVE.me.id : '';
+  tb.replaceChildren();
+  const order = { admin: 0, supervisor: 1, rep: 2 };
+  stPeople.slice().sort((a, b) => (order[a.role] - order[b.role]) || String(a.full_name).localeCompare(String(b.full_name))).forEach((p) => {
+    const tr = tb.insertRow(); if (p.active === false) tr.className = 'off';
+    const td = () => tr.insertCell();
+    const nameTd = td(); const nb = document.createElement('b'); nb.textContent = p.full_name || '—'; nameTd.append(nb);
+    if (p.id === meId) nameTd.append(' (you)');
+    const em = td(); em.className = 'muted'; em.textContent = p.email || '';
+    // role
+    const rTd = td();
+    if (live && p.id !== meId) {
+      const sel = document.createElement('select'); ['rep', 'supervisor', 'admin'].forEach((r) => sel.append(new Option(ROLE_LABEL[r], r)));
+      sel.value = p.role; sel.setAttribute('aria-label', 'Role for ' + (p.full_name || p.email));
+      sel.addEventListener('change', () => stSave(p.id, sel.value === 'rep' ? { role: sel.value } : { role: sel.value, supervisor_id: null }, rTd));
+      rTd.append(sel);
+    } else rTd.textContent = ROLE_LABEL[p.role] || p.role;
+    // team
+    const tTd = td();
+    if (p.role === 'rep') {
+      if (live) {
+        const sel = document.createElement('select'); sel.append(new Option('No team', ''));
+        sups.forEach((s2) => sel.append(new Option(s2.full_name || s2.email, s2.id)));
+        sel.value = p.supervisor_id || ''; sel.setAttribute('aria-label', 'Team for ' + (p.full_name || p.email));
+        sel.addEventListener('change', () => stSave(p.id, { supervisor_id: sel.value || null }, tTd));
+        tTd.append(sel);
+      } else tTd.textContent = '—';
+    } else { tTd.className = 'muted'; tTd.textContent = '—'; }
+    // title + phone (edit on blur)
+    [['title', 60], ['phone', 30]].forEach(([field, max]) => {
+      const c = td();
+      if (live) {
+        const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = max; inp.value = p[field] || ''; inp.setAttribute('aria-label', field + ' for ' + (p.full_name || p.email));
+        inp.addEventListener('change', () => stSave(p.id, { [field]: inp.value.trim() || null }, c));
+        c.append(inp);
+      } else c.textContent = p[field] || '—';
+    });
+    // active
+    const aTd = td();
+    const sw = document.createElement('input'); sw.type = 'checkbox'; sw.className = 'st-switch'; sw.checked = p.active !== false;
+    sw.disabled = !live || p.id === meId; sw.setAttribute('aria-label', 'Active: ' + (p.full_name || p.email));
+    sw.addEventListener('change', () => stSave(p.id, { active: sw.checked }, aTd));
+    aTd.append(sw);
+    // password
+    const pTd = td();
+    if (live) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'New password';
+      b.addEventListener('click', () => stOpenPw(p)); pTd.append(b);
+    }
+  });
+  document.getElementById('stAddBtn').disabled = !live;
+}
+function stOpenModal(id) { const m = document.getElementById(id); m.hidden = false; cvLock(true); }
+function stCloseModal(id) { const m = document.getElementById(id); if (!m.hidden) { m.hidden = true; cvLock(false); } }
+(function () {
+  const form = document.getElementById('stForm'), msg = document.getElementById('stMsg');
+  const supSel = form.supervisor_id, supField = form.querySelector('.st-sup');
+  const syncRole = () => { supField.hidden = form.role.value !== 'rep'; };
+  document.getElementById('stAddBtn').addEventListener('click', () => {
+    if (!window.LIVE) return;
+    form.reset(); msg.textContent = '';
+    supSel.replaceChildren(new Option('No team', ''), ...stSupervisors().map((s2) => new Option(s2.full_name || s2.email, s2.id)));
+    form.password.value = stGenPw(); syncRole();
+    stOpenModal('stModal'); form.full_name.focus();
+  });
+  form.role.addEventListener('change', syncRole);
+  document.getElementById('stGen').addEventListener('click', () => { form.password.value = stGenPw(); });
+  document.getElementById('stCancel').addEventListener('click', () => stCloseModal('stModal'));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); msg.textContent = '';
+    const btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Creating…';
+    const body = { action: 'create', full_name: form.full_name.value, email: form.email.value, role: form.role.value,
+      supervisor_id: form.role.value === 'rep' ? supSel.value : '', title: form.title.value, phone: form.phone.value, password: form.password.value };
+    const { data, error } = await SB.functions.invoke('admin-users', { body });
+    btn.disabled = false; btn.textContent = 'Create login';
+    let errText = error ? (data && data.error) || error.message : (data && data.error);
+    if (error && error.context && typeof error.context.json === 'function') { try { const j = await error.context.json(); errText = j.error || errText; } catch (e) {} }
+    if (errText) { msg.textContent = /Failed to send|404/i.test(errText) ? 'The admin-users function isn’t set up in Supabase yet.' : errText; return; }
+    stCloseModal('stModal');
+    alertSoft('Login created for ' + body.email + '. Send them the password: ' + body.password);
+    stLoad();
+  });
+
+  const pf = document.getElementById('stPwForm'), pm = document.getElementById('stPwMsg');
+  window.stOpenPw = (p) => { stPwFor = p; pf.reset(); pm.textContent = ''; document.getElementById('stPwWho').textContent = (p.full_name || '') + ' · ' + (p.email || ''); pf.password.value = stGenPw(); stOpenModal('stPwModal'); };
+  document.getElementById('stPwGen').addEventListener('click', () => { pf.password.value = stGenPw(); });
+  document.getElementById('stPwCancel').addEventListener('click', () => stCloseModal('stPwModal'));
+  pf.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); pm.textContent = '';
+    const btn = pf.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Saving…';
+    const pw = pf.password.value;
+    const { data, error } = await SB.functions.invoke('admin-users', { body: { action: 'reset_password', id: stPwFor.id, password: pw } });
+    btn.disabled = false; btn.textContent = 'Save password';
+    let errText = error ? (data && data.error) || error.message : (data && data.error);
+    if (error && error.context && typeof error.context.json === 'function') { try { const j = await error.context.json(); errText = j.error || errText; } catch (e) {} }
+    if (errText) { pm.textContent = /Failed to send|404/i.test(errText) ? 'The admin-users function isn’t set up in Supabase yet.' : errText; return; }
+    stCloseModal('stPwModal');
+    alertSoft('New password for ' + stPwFor.email + ': ' + pw);
+  });
 })();
 
 // ---------- add job ----------
