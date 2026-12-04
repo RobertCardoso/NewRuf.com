@@ -145,6 +145,28 @@ tr.clickable{cursor:pointer}
 tr.clickable:hover td{background:var(--color-bg)}
 tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 
+
+.cv-hail-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 14px 0;font-size:12px;color:var(--color-fg-muted)}
+.cv-hail-legend span{display:inline-flex;align-items:center;gap:5px}
+.cv-hail-legend i{width:16px;height:10px;border-radius:3px;display:inline-block;opacity:.8}
+.hail-pin span{display:flex;align-items:center;justify-content:center;height:20px;border-radius:10px;color:#1f1300;font-size:11px;font-weight:800;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.cv-hail-status{flex-basis:100%;font-style:italic}
+
+.cv-map{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cv-sheet{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;justify-content:center;pointer-events:none}
+.cv-sheet[hidden]{display:none}
+.cv-sheet-in{pointer-events:auto;width:100%;max-width:560px;background:var(--color-panel);border:1px solid var(--color-border-line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:18px 18px calc(18px + env(safe-area-inset-bottom));position:relative;max-height:75vh;overflow:auto}
+.cv-sheet-x{position:absolute;top:8px;right:12px;font-size:28px;background:none;border:0;color:var(--color-fg-muted);cursor:pointer;line-height:1}
+.cv-sheet h3{margin:0 0 2px;font-size:18px;display:flex;align-items:center;gap:8px;padding-right:30px}
+.cv-sheet .cv-sub{color:var(--color-fg-muted);font-size:13px;margin:0 0 12px}
+.cv-sheet .kv{margin-bottom:14px}
+.cv-sheet .kv dd{text-align:left}
+.cv-sheet-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cv-sheet-actions a,.cv-sheet-actions button{flex:1 1 140px;text-align:center;text-decoration:none;font:inherit;font-weight:600;font-size:15px;padding:12px;border-radius:10px;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);cursor:pointer}
+.cv-sheet-actions a.main{background:var(--series-1);border-color:var(--series-1);color:#fff}
+.cv-sheet .cv-results{margin:6px 0 0}
+.cv-sheet .cv-results button{padding:10px 6px;font-size:14px}
+.cv-sheet h4{margin:4px 0 0;font-size:13px;color:var(--color-fg-muted);font-weight:600}
 .cv-map-card{padding:0;overflow:hidden;margin-bottom:var(--cds-gap-lg)}
 .cv-map{height:min(60vh,460px);width:100%;background:var(--color-border-line)}
 .cv-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px 0;font-size:12px;color:var(--color-fg-muted)}
@@ -153,6 +175,10 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-legend i.roof{border-radius:3px}
 .cv-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px 14px}
 .cv-form{margin-bottom:var(--cds-gap-lg)}
+.cv-gps-msg{flex-basis:100%;margin:0;font-size:13px;color:var(--color-fg)}
+.cv-gps-msg:empty{display:none}
+.cv-locate{width:34px;height:34px;font-size:20px;line-height:1;background:#fff;color:#2563EB;border:2px solid rgba(0,0,0,.2);border-radius:4px;cursor:pointer;background-clip:padding-box}
+.cv-log{font-size:16px;padding:12px 18px}
 .cv-form h2{margin:0 0 10px;font-size:18px}
 .cv-form textarea{font:inherit;font-size:15px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:8px;padding:10px 12px;resize:vertical}
 .cv-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
@@ -367,6 +393,16 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
     <label>Result
       <select class="dash-select" id="cvResult" aria-label="Result"><option value="">All results</option></select>
     </label>
+    <label>Hail
+      <select class="dash-select" id="cvHail" aria-label="Hail on the map">
+        <option value="365">Last 12 months</option><option value="90">Last 3 months</option><option value="30">Last 30 days</option><option value="0">Hide hail</option>
+      </select>
+    </label>
+    <label>Hail size
+      <select class="dash-select" id="cvHailSize" aria-label="Hail size">
+        <option value="1">1″ and up</option><option value="0.75">¾″ and up</option><option value="1.75">1¾″ and up</option><option value="0">Any size</option>
+      </select>
+    </label>
   </div>
 
   <div class="nr-kpis cv-kpis" data-draw="cvKpis"></div>
@@ -374,9 +410,17 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
   <section class="nr-card cv-map-card">
     <div class="cv-map" id="cvMap" role="application" aria-label="Map of doors knocked"></div>
     <div class="cv-legend" data-draw="cvLegend"></div>
+    <div class="cv-hail-legend" id="cvHailLegend">
+      <span><i style="background:#E02424"></i>Hail · last 30 days</span>
+      <span><i style="background:#F97316"></i>1–3 months</span>
+      <span><i style="background:#EAB308"></i>3–12 months</span>
+      <span>Pills like <b>1.75″</b> = size measured on the ground</span>
+      <span class="cv-hail-status" id="cvHailStatus" role="status"></span>
+    </div>
     <div class="cv-actions">
       <button type="button" class="primary add-btn cv-log" id="cvLogHere">📍 Log a door here</button>
-      <span class="nr-sub">or tap the map where the house is</span>
+      <span class="nr-sub">or tap the map where the house is · hold a dot for details</span>
+      <p class="cv-gps-msg" id="cvGpsMsg" role="status"></p>
     </div>
   </section>
 
@@ -539,6 +583,12 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 </section>
 </div>
 </div>
+</div>
+<div class="cv-sheet" id="cvSheet" hidden role="dialog" aria-modal="false" aria-labelledby="cvSheetTitle">
+  <div class="cv-sheet-in">
+    <button type="button" class="cv-sheet-x" id="cvSheetClose" aria-label="Close">×</button>
+    <div data-draw="cvSheetBody"></div>
+  </div>
 </div>
 <div class="lightbox" id="lightbox" hidden>
   <button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button>
@@ -787,6 +837,7 @@ dash.draw('jobsTable', (tb) => {
 // ---------- tabs ----------
 let lastTab = 'production';
 function openTab(name) {
+  if (window.cvCloseSheet && name !== 'canvass') cvCloseSheet();
   if (window.CURRENT && CURRENT.rep && name !== 'reps' && name !== 'job' && name !== 'canvass') name = 'reps';
   if (name !== 'job') lastTab = name;
   document.querySelectorAll('.nr-tab').forEach((t) => { t.hidden = t.id !== 'tab-' + name; });
@@ -1278,7 +1329,7 @@ DATA.knocks = (function () {
           lat: cLat + k * 0.00018, lng: cLng + (k % 2 ? 0.00022 : -0.00022),
           address: (1200 + k * 4 + Math.floor(rnd() * 3)) + ' ' + street + ', ' + area.city,
           name: '', phone: '', notes: result === 'Come back' ? 'Asked to come back after 5pm' : result === 'Appointment' ? 'Hail damage on back slope' : '',
-          appt: result === 'Appointment' ? new Date(t.getTime() + 2 * 864e5).toISOString().slice(0, 16) : '',
+          appt: result === 'Appointment' ? (() => { const x = new Date(t); x.setDate(x.getDate() + 2); x.setHours(10 + (k % 8), 0, 0, 0); const z = (n) => String(n).padStart(2, '0'); return x.getFullYear() + '-' + z(x.getMonth() + 1) + '-' + z(x.getDate()) + 'T' + z(x.getHours()) + ':00'; })() : '',
         });
       }
     }
@@ -1306,12 +1357,14 @@ function cvFiltered() {
   }).sort((a, b) => b.at.localeCompare(a.at));
 }
 
+let cvDotRenderer = null, cvMeMarker = null, cvMeCircle = null, cvWatch = null, cvLastFix = null;
 let cvMap = null, cvLayer = null, cvRoofLayer = null, cvDraft = null, cvDraftMarker = null;
 function cvShow() {
   if (!window.L) { document.getElementById('cvMap').textContent = 'The map could not load.'; return; }
   if (!cvMap) {
     cvMap = L.map('cvMap', { zoomControl: true }).setView([30.53, -97.68], 11);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(cvMap);
+    cvDotRenderer = L.canvas({ tolerance: 14, padding: 0.3 });
     cvRoofLayer = L.layerGroup().addTo(cvMap);
     cvLayer = L.layerGroup().addTo(cvMap);
     const roofIcon = L.divIcon({ className: 'cv-roof-icon', html: '⌂', iconSize: [18, 18] });
@@ -1321,7 +1374,21 @@ function cvShow() {
       box.append(Object.assign(document.createElement('b'), { textContent: 'New Rüf roof · ' + r.job }), document.createElement('br'), r.label);
       m.bindPopup(box); cvRoofLayer.addLayer(m);
     });
-    cvMap.on('click', (ev) => cvStartDraft(ev.latlng.lat, ev.latlng.lng));
+    cvBindLongPress();
+    cvMap.on('click', (ev) => {
+      if (Date.now() - cvSuppressClick < 700) return;
+      const box = document.createElement('div');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'primary add-btn'; b.textContent = 'Log a door here';
+      b.addEventListener('click', () => { cvMap.closePopup(); cvStartDraft(ev.latlng.lat, ev.latlng.lng); });
+      box.append(b);
+      L.popup({ closeButton: false }).setLatLng(ev.latlng).setContent(box).openOn(cvMap);
+    });
+    const Locate = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+      const b = L.DomUtil.create('button', 'cv-locate'); b.type = 'button'; b.title = 'Show my location'; b.setAttribute('aria-label', 'Show my location'); b.textContent = '◎';
+      L.DomEvent.disableClickPropagation(b); b.addEventListener('click', () => cvLocate(true)); return b; } });
+    cvMap.addControl(new Locate());
+    cvMap.attributionControl.addAttribution('Hail: NOAA NCEI radar, NWS reports via Iowa State');
+    setTimeout(cvHail, 300);
   }
   setTimeout(() => { cvMap.invalidateSize(); cvRender(true); }, 60);
 }
@@ -1330,13 +1397,15 @@ function cvRender(fit) {
   cvLayer.clearLayers();
   const list = cvFiltered();
   list.forEach((k) => {
-    const m = L.circleMarker([k.lat, k.lng], { radius: 7, color: '#fff', weight: 2, fillColor: cvColor(k.result), fillOpacity: 1 });
+    const m = L.circleMarker([k.lat, k.lng], { renderer: cvDotRenderer, radius: 10, color: '#fff', weight: 3, fillColor: cvColor(k.result), fillOpacity: 1 });
     const box = document.createElement('div');
     box.append(Object.assign(document.createElement('b'), { textContent: k.result }), document.createElement('br'), k.address, document.createElement('br'),
       new Date(k.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + (CURRENT.rep ? '' : ' · ' + k.rep));
     if (k.appt) box.append(document.createElement('br'), 'Appointment: ' + new Date(k.appt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
     if (k.notes) box.append(document.createElement('br'), Object.assign(document.createElement('i'), { textContent: k.notes }));
-    m.bindPopup(box); cvLayer.addLayer(m);
+    m.bindPopup(box); m.on('popupopen', () => { if (Date.now() - cvSuppressClick < 700) m.closePopup(); });
+    m.on('contextmenu', () => { cvSuppressClick = Date.now(); cvOpenSheet(k); });
+    cvLayer.addLayer(m);
   });
   if (fit && list.length) {
     const lastDay = new Date(list[0].at).toDateString();
@@ -1384,6 +1453,180 @@ dash.draw('cvTable', (tb) => {
   }
 });
 
+// ---------- hail layer (NOAA radar + NWS storm reports) ----------
+const HAIL_BBOX = { w: -98.25, s: 30.1, e: -97.15, n: 30.95 };
+const hailCache = {};
+let hailLayer = null, hailReq = 0;
+const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
+function hailColor(ageDays) { return ageDays <= 30 ? '#E02424' : ageDays <= 90 ? '#F97316' : '#EAB308'; }
+async function fetchHail(days) {
+  if (hailCache[days]) return hailCache[days];
+  const end = new Date(), start = new Date(end.getTime() - days * 864e5);
+  const chunks = [];
+  for (let t = new Date(start); t < end; t = new Date(t.getTime() + 30 * 864e5)) {
+    const to = new Date(Math.min(end.getTime(), t.getTime() + 30 * 864e5));
+    chunks.push([new Date(t), to]);
+  }
+  const bbox = [HAIL_BBOX.w, HAIL_BBOX.s, HAIL_BBOX.e, HAIL_BBOX.n].join(',');
+  const radarP = Promise.all(chunks.map(([a, b]) =>
+    fetch('https://www.ncei.noaa.gov/swdiws/json/nx3hail/' + ymd(a) + ':' + ymd(b) + '?bbox=' + bbox)
+      .then((r) => r.ok ? r.json() : { result: [] }).catch(() => ({ result: [] }))));
+  const lsrP = fetch('https://mesonet.agron.iastate.edu/geojson/lsr.php?sts=' + start.toISOString().slice(0, 16) + 'Z&ets=' + end.toISOString().slice(0, 16) + 'Z&wfos=EWX,FWD')
+    .then((r) => r.ok ? r.json() : { features: [] }).catch(() => ({ features: [] }));
+  const [radarParts, lsr] = await Promise.all([radarP, lsrP]);
+  const radar = [];
+  let radarOk = false;
+  radarParts.forEach((p) => {
+    if (p && p.summary) radarOk = true;
+    (p.result || []).forEach((r) => {
+      const m = /POINT \(([-\d.]+) ([-\d.]+)\)/.exec(r.SHAPE || '');
+      if (!m) return;
+      radar.push({ lng: +m[1], lat: +m[2], size: +r.MAXSIZE || 0, prob: +r.SEVPROB || 0, at: r.ZTIME });
+    });
+  });
+  const reports = (lsr.features || []).filter((f) => /HAIL/i.test(f.properties.typetext)).map((f) => ({
+    lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], size: +(f.properties.magnitude ?? f.properties.magf) || 0,
+    at: f.properties.valid, place: f.properties.city + ', ' + f.properties.county + ' Co.', source: f.properties.source || '', remark: f.properties.remark || '',
+  })).filter((r) => r.lat >= HAIL_BBOX.s && r.lat <= HAIL_BBOX.n && r.lng >= HAIL_BBOX.w && r.lng <= HAIL_BBOX.e);
+  const out = { radar, reports, radarOk, lsrOk: !!lsr.features };
+  hailCache[days] = out;
+  return out;
+}
+async function cvHail() {
+  if (!cvMap) return;
+  const days = +document.getElementById('cvHail').value;
+  const minSize = +document.getElementById('cvHailSize').value;
+  const status = document.getElementById('cvHailStatus');
+  document.getElementById('cvHailLegend').hidden = !days;
+  if (!hailLayer) {
+    const pane = cvMap.createPane('hailPane'); pane.style.zIndex = 350; pane.style.pointerEvents = 'none';
+    hailLayer = L.layerGroup().addTo(cvMap);
+  }
+  hailLayer.clearLayers();
+  if (!days) return;
+  const my = ++hailReq;
+  status.textContent = 'Loading hail from NOAA…';
+  const data = await fetchHail(days);
+  if (my !== hailReq) return;
+  const now = Date.now();
+  const age = (at) => (now - new Date(at).getTime()) / 864e5;
+  const radar = data.radar.filter((r) => r.size >= minSize).sort((a, b) => age(b.at) - age(a.at));
+  const reports = data.reports.filter((r) => r.size >= minSize);
+  const renderer = L.canvas({ padding: 0.3, pane: 'hailPane' });
+  radar.forEach((r) => {
+    hailLayer.addLayer(L.circle([r.lat, r.lng], { renderer, pane: 'hailPane', radius: 1200 + r.size * 900, stroke: false, fillColor: hailColor(age(r.at)), fillOpacity: 0.18, interactive: false }));
+  });
+  reports.forEach((r) => {
+    const m = L.marker([r.lat, r.lng], { icon: L.divIcon({ className: 'hail-pin', html: '<span style="background:' + hailColor(age(r.at)) + '">' + r.size + '″</span>', iconSize: [34, 20] }), title: 'Hail report' });
+    const box = document.createElement('div');
+    box.append(Object.assign(document.createElement('b'), { textContent: 'Hail ' + r.size + '″' }), document.createElement('br'),
+      new Date(r.at).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }), document.createElement('br'),
+      r.place + (r.source ? ' · ' + r.source : ''));
+    if (r.remark) box.append(document.createElement('br'), Object.assign(document.createElement('i'), { textContent: r.remark.slice(0, 160) }));
+    m.bindPopup(box); hailLayer.addLayer(m);
+  });
+  const last = radar.concat(reports).map((r) => r.at).sort().pop();
+  const sizeTxt = minSize ? ' of ' + minSize + '″ or more' : '';
+  if (!data.radarOk && !data.lsrOk) status.textContent = 'Couldn’t reach the hail data right now. Try again later.';
+  else if (!radar.length && !reports.length) status.textContent = 'No hail' + sizeTxt + ' around Austin in this period.';
+  else status.textContent = radar.length + ' radar detections and ' + reports.length + ' ground reports' + sizeTxt + '. Most recent: ' +
+    new Date(last).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + '. Tap a size pill for the ground report.';
+}
+['cvHail', 'cvHailSize'].forEach((id) => document.getElementById(id).addEventListener('change', cvHail));
+
+// ---- long-press a door dot: info sheet ----
+let cvSheetKnock = null, cvSuppressClick = 0;
+function cvNearestKnock(containerPt, maxPx) {
+  let best = null, bestD = maxPx;
+  cvFiltered().forEach((k) => {
+    const pt = cvMap.latLngToContainerPoint([k.lat, k.lng]);
+    const d = Math.hypot(pt.x - containerPt.x, pt.y - containerPt.y);
+    if (d <= bestD) { bestD = d; best = k; }
+  });
+  return best;
+}
+function cvOpenSheet(k) {
+  cvSheetKnock = k; cvMap.closePopup();
+  document.getElementById('cvSheet').hidden = false;
+  dash.draw('cvSheetBody');
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+}
+function cvCloseSheet() { cvSheetKnock = null; document.getElementById('cvSheet').hidden = true; }
+document.getElementById('cvSheetClose').addEventListener('click', cvCloseSheet);
+const fmtWhen = (iso) => new Date(iso).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+dash.draw('cvSheetBody', (el) => {
+  const k = cvSheetKnock;
+  if (!k) { el.replaceChildren(); return; }
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const h = mk('h3'); h.id = 'cvSheetTitle';
+  const dot = mk('span', 'cv-dot'); dot.style.background = cvColor(k.result); dot.style.width = dot.style.height = '14px';
+  h.append(dot, k.result);
+  const sub = mk('p', 'cv-sub', k.address);
+  const dl = mk('dl', 'kv');
+  const row = (a, b) => { if (!b) return; dl.append(mk('dt', '', a), mk('dd', '', b)); };
+  row('Knocked', fmtWhen(k.at));
+  if (!CURRENT.rep) row('Rep', k.rep);
+  row('Homeowner', k.name);
+  row('Phone', k.phone);
+  if (k.appt) row('Appointment', fmtWhen(k.appt));
+  row('Notes', k.notes);
+  const nearRoof = CV_ROOFS.reduce((b, r) => { const d = cvMap.distance([k.lat, k.lng], [r.lat, r.lng]); return d < (b ? b.d : 800) ? { d, r } : b; }, null);
+  if (nearRoof) row('Nearby', 'New Rüf roof ' + Math.round(nearRoof.d) + ' m away (' + nearRoof.r.job + ')');
+
+  const acts = mk('div', 'cv-sheet-actions');
+  const dir = mk('a', 'main', '🧭 Directions'); dir.href = 'https://www.google.com/maps/dir/?api=1&destination=' + k.lat.toFixed(6) + ',' + k.lng.toFixed(6); dir.target = '_blank'; dir.rel = 'noopener';
+  acts.append(dir);
+  const digits = String(k.phone || '').replace(/[^\d+]/g, '');
+  if (digits.length >= 7) { const call = mk('a', '', '📞 Call'); call.href = 'tel:' + digits; acts.append(call); }
+  const zoom = mk('button', '', '🔍 Zoom in'); zoom.type = 'button';
+  zoom.addEventListener('click', () => { cvMap.setView([k.lat, k.lng], 19); });
+  acts.append(zoom);
+
+  const upd = mk('h4', '', 'Update result');
+  const res = mk('div', 'cv-results');
+  CV_RESULTS.forEach((r) => {
+    const b = mk('button'); b.type = 'button'; b.className = r.key === k.result ? 'on' : ''; b.style.color = r.color;
+    const i = mk('i'); i.style.background = r.color; const t = mk('span', '', r.label); t.style.color = 'var(--color-fg)';
+    b.append(i, t);
+    b.addEventListener('click', () => {
+      k.result = r.key;
+      try {
+        const saved = JSON.parse(localStorage.getItem('nr-knocks') || '[]');
+        const i2 = saved.findIndex((x) => x.id === k.id);
+        if (i2 >= 0) { saved[i2].result = r.key; localStorage.setItem('nr-knocks', JSON.stringify(saved)); }
+      } catch (e) {}
+      cvRender(false); dash.draw('cvSheetBody');
+    });
+    res.append(b);
+  });
+  el.replaceChildren(h, sub, dl, acts, upd, res);
+});
+
+function cvBindLongPress() {
+  const box = cvMap.getContainer();
+  let timer = null, startPt = null;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  box.addEventListener('pointerdown', (ev) => {
+    if (ev.button > 0 || (ev.target.closest && ev.target.closest('.leaflet-control, .leaflet-popup'))) return;
+    const r = box.getBoundingClientRect();
+    startPt = L.point(ev.clientX - r.left, ev.clientY - r.top);
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      const k = cvNearestKnock(startPt, 34);
+      if (k) { cvSuppressClick = Date.now(); cvOpenSheet(k); }
+    }, 480);
+  });
+  box.addEventListener('pointermove', (ev) => {
+    if (!timer || !startPt) return;
+    const r = box.getBoundingClientRect();
+    if (Math.hypot(ev.clientX - r.left - startPt.x, ev.clientY - r.top - startPt.y) > 10) cancel();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => box.addEventListener(t, cancel));
+  box.addEventListener('contextmenu', (ev) => ev.preventDefault());
+}
+
 // ---- logging a door ----
 const cvForm = document.getElementById('cvForm');
 const cvResBox = cvForm.querySelector('.cv-results');
@@ -1422,20 +1665,58 @@ async function cvStartDraft(lat, lng) {
 }
 function cvCloseForm() { cvForm.hidden = true; cvDraft = null; if (cvDraftMarker) { cvDraftMarker.remove(); cvDraftMarker = null; } }
 document.getElementById('cvCancel').addEventListener('click', cvCloseForm);
+function cvGpsHelp(err) {
+  if (err && err.code === 1) {
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    return ios
+      ? 'Location is blocked. On iPhone: Settings → Privacy & Security → Location Services → turn it on, then scroll to Safari Websites → “While Using the App”. Then reload this page.'
+      : 'Location is blocked. In Chrome, tap the icon left of the address → Permissions → Location → Allow, then reload this page.';
+  }
+  if (err && err.code === 2) return 'Your phone couldn’t find its location. Make sure Location/GPS is turned on.';
+  if (err && err.code === 3) return 'Finding your location took too long. Step outside or try again.';
+  if (!window.isSecureContext) return 'Location only works on the secure (https) link.';
+  return 'This browser can’t share your location. Try opening the link in Safari or Chrome.';
+}
+function cvShowMe(pos) {
+  const ll = [pos.coords.latitude, pos.coords.longitude];
+  cvLastFix = { lat: ll[0], lng: ll[1], acc: pos.coords.accuracy, at: Date.now() };
+  if (!cvMeMarker) {
+    cvMeCircle = L.circle(ll, { radius: pos.coords.accuracy, color: '#2563EB', weight: 1, fillColor: '#3B82F6', fillOpacity: 0.12, interactive: false }).addTo(cvMap);
+    cvMeMarker = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563EB', fillOpacity: 1, interactive: false }).addTo(cvMap);
+  } else { cvMeMarker.setLatLng(ll); cvMeCircle.setLatLng(ll).setRadius(pos.coords.accuracy); }
+}
+function cvGetPosition() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(null);
+    navigator.geolocation.getCurrentPosition(res, (e1) => {
+      if (e1 && e1.code === 1) return rej(e1);
+      navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
+  });
+}
+function cvLocate(center) {
+  const st = document.getElementById('cvGpsMsg');
+  st.textContent = 'Finding your location…';
+  cvGetPosition().then((pos) => {
+    cvShowMe(pos); st.textContent = 'Blue dot = you (within ' + Math.round(pos.coords.accuracy) + ' m).';
+    if (center) cvMap.setView([pos.coords.latitude, pos.coords.longitude], 18);
+    if (!cvWatch && navigator.geolocation) cvWatch = navigator.geolocation.watchPosition(cvShowMe, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
+  }).catch((err) => { st.textContent = cvGpsHelp(err); });
+}
 document.getElementById('cvLogHere').addEventListener('click', () => {
-  const btn = document.getElementById('cvLogHere');
-  if (!navigator.geolocation) { cvStartDraft(cvMap.getCenter().lat, cvMap.getCenter().lng); return; }
-  btn.disabled = true; btn.textContent = 'Finding you…';
-  navigator.geolocation.getCurrentPosition((pos) => {
+  const btn = document.getElementById('cvLogHere'), st = document.getElementById('cvGpsMsg');
+  if (cvLastFix && Date.now() - cvLastFix.at < 20000) { cvMap.setView([cvLastFix.lat, cvLastFix.lng], 18); cvStartDraft(cvLastFix.lat, cvLastFix.lng); return; }
+  btn.disabled = true; btn.textContent = 'Finding you…'; st.textContent = '';
+  cvGetPosition().then((pos) => {
     btn.disabled = false; btn.textContent = '📍 Log a door here';
+    cvShowMe(pos);
+    if (!cvWatch && navigator.geolocation) cvWatch = navigator.geolocation.watchPosition(cvShowMe, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
     cvMap.setView([pos.coords.latitude, pos.coords.longitude], 18);
     cvStartDraft(pos.coords.latitude, pos.coords.longitude);
-  }, () => {
+  }).catch((err) => {
     btn.disabled = false; btn.textContent = '📍 Log a door here';
-    const m = document.getElementById('cvMsg');
-    cvStartDraft(cvMap.getCenter().lat, cvMap.getCenter().lng);
-    m.textContent = 'Couldn’t get your location, so the pin is at the map center. Tap the map to move it.';
-  }, { enableHighAccuracy: true, timeout: 12000 });
+    st.textContent = cvGpsHelp(err) + ' You can still tap the map where the house is.';
+  });
 });
 cvForm.addEventListener('submit', (ev) => {
   ev.preventDefault();
@@ -1547,7 +1828,7 @@ cvForm.addEventListener('submit', (ev) => {
     document.getElementById('password').value = '';
     CURRENT.role = 'admin'; CURRENT.rep = null; selectedRep = null;
     document.body.classList.remove('role-rep');
-    openJobId = null; closeLb(); openTab('production');
+    openJobId = null; closeLb(); cvCloseSheet(); openTab('production');
   });
 })();
 </script>
