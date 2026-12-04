@@ -178,6 +178,7 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-form{margin-bottom:var(--cds-gap-lg)}
 .cv-pop-acts{display:flex;flex-direction:column;gap:8px;min-width:170px}
 .cv-pop-acts .add-btn{width:100%}
+.cv-pop-addr{font-weight:700;font-size:14px;line-height:1.3;padding-bottom:6px;border-bottom:1px solid var(--color-border-line);max-width:220px}
 .cv-pop-dir{display:block;text-align:center;font-weight:600;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--color-border-line);color:var(--color-fg)!important;text-decoration:none;background:var(--color-bg)}
 .cv-hold{position:absolute;z-index:700;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:4px solid rgba(252,111,44,.25);border-top-color:#FC6F2C;pointer-events:none;animation:cvHold .5s linear forwards}
 @keyframes cvHold{from{transform:rotate(0) scale(.6);opacity:.4}to{transform:rotate(720deg) scale(1);opacity:1}}
@@ -1385,13 +1386,20 @@ function cvShow() {
       const ev = { latlng };
       const box = document.createElement('div');
       const b = document.createElement('button'); b.type = 'button'; b.className = 'primary add-btn'; b.textContent = 'Log a door here';
-      b.addEventListener('click', () => { cvMap.closePopup(); cvStartDraft(ev.latlng.lat, ev.latlng.lng); });
+      const addr = document.createElement('div'); addr.className = 'cv-pop-addr'; addr.textContent = 'Finding address…';
+      let found = '';
+      b.addEventListener('click', () => { cvMap.closePopup(); cvStartDraft(ev.latlng.lat, ev.latlng.lng, found); });
       const d = document.createElement('a'); d.className = 'cv-pop-dir'; d.textContent = '🧭 Get directions';
       d.href = 'https://www.google.com/maps/dir/?api=1&destination=' + ev.latlng.lat.toFixed(6) + ',' + ev.latlng.lng.toFixed(6);
       d.target = '_blank'; d.rel = 'noopener';
       box.className = 'cv-pop-acts';
-      box.append(b, d);
-      L.popup({ closeButton: false, closeOnClick: false }).setLatLng(ev.latlng).setContent(box).openOn(cvMap);
+      box.append(addr, b, d);
+      const pop = L.popup({ closeButton: false, closeOnClick: false }).setLatLng(ev.latlng).setContent(box).openOn(cvMap);
+      cvReverse(ev.latlng.lat, ev.latlng.lng).then((a) => {
+        found = a;
+        addr.textContent = a || 'Address not found here';
+        pop.update();
+      });
     };
     cvMap.on('click', () => { if (cvSkipClick) { cvSkipClick = false; return; } cvMap.closePopup(); });
     const Locate = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
@@ -1699,7 +1707,7 @@ async function cvReverse(lat, lng) {
     return [line, city].filter(Boolean).join(', ');
   } catch (e) { return ''; }
 }
-async function cvStartDraft(lat, lng) {
+async function cvStartDraft(lat, lng, known) {
   cvDraft = { lat, lng };
   if (cvDraftMarker) cvDraftMarker.remove();
   cvDraftMarker = L.marker([lat, lng]).addTo(cvMap);
@@ -1709,6 +1717,7 @@ async function cvStartDraft(lat, lng) {
   cvForm.hidden = false;
   cvForm.address.placeholder = 'Finding address…';
   window.scrollTo({ top: cvForm.getBoundingClientRect().top + scrollY - 110, behavior: 'smooth' });
+  if (known) { cvForm.address.value = known; cvForm.address.placeholder = 'Type the address'; return; }
   const addr = await cvReverse(lat, lng);
   if (cvDraft && cvDraft.lat === lat && !cvForm.address.value) cvForm.address.value = addr;
   cvForm.address.placeholder = 'Type the address';
