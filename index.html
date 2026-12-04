@@ -176,6 +176,9 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 .cv-legend i.roof{border-radius:3px}
 .cv-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px 14px}
 .cv-form{margin-bottom:var(--cds-gap-lg)}
+.cv-pop-acts{display:flex;flex-direction:column;gap:8px;min-width:170px}
+.cv-pop-acts .add-btn{width:100%}
+.cv-pop-dir{display:block;text-align:center;font-weight:600;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--color-border-line);color:var(--color-fg)!important;text-decoration:none;background:var(--color-bg)}
 .cv-gps-msg{flex-basis:100%;margin:0;font-size:13px;color:var(--color-fg)}
 .cv-gps-msg:empty{display:none}
 .cv-locate{width:34px;height:34px;font-size:20px;line-height:1;background:#fff;color:#2563EB;border:2px solid rgba(0,0,0,.2);border-radius:4px;cursor:pointer;background-clip:padding-box}
@@ -1381,7 +1384,11 @@ function cvShow() {
       const box = document.createElement('div');
       const b = document.createElement('button'); b.type = 'button'; b.className = 'primary add-btn'; b.textContent = 'Log a door here';
       b.addEventListener('click', () => { cvMap.closePopup(); cvStartDraft(ev.latlng.lat, ev.latlng.lng); });
-      box.append(b);
+      const d = document.createElement('a'); d.className = 'cv-pop-dir'; d.textContent = '🧭 Get directions';
+      d.href = 'https://www.google.com/maps/dir/?api=1&destination=' + ev.latlng.lat.toFixed(6) + ',' + ev.latlng.lng.toFixed(6);
+      d.target = '_blank'; d.rel = 'noopener';
+      box.className = 'cv-pop-acts';
+      box.append(b, d);
       L.popup({ closeButton: false }).setLatLng(ev.latlng).setContent(box).openOn(cvMap);
     });
     const Locate = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
