@@ -2,6 +2,7 @@
 // Lets an ADMIN create logins and reset passwords from the app.
 // The service key never leaves Supabase: it's read from the function's environment.
 // Deploy: Supabase → Edge Functions → Deploy a new function → Via Editor → name "admin-users" → paste → Deploy.
+// Then in the function's Details/Settings turn OFF "Verify JWT" (this code checks the user itself).
 
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 
@@ -19,9 +20,27 @@ const clean = (v: unknown, max = 120) => (typeof v === "string" ? v.trim().slice
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+  try {
+    return await handle(req);
+  } catch (e) {
+    return json({ error: "Server error: " + (e instanceof Error ? e.message : String(e)) }, 500);
+  }
+});
 
+function serviceKey(): string {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const first = keys.default ?? Object.values(keys)[0];
+    if (typeof first === "string") return first;
+  } catch { /* ignore */ }
+  throw new Error("missing service key in function environment");
+}
+
+async function handle(req: Request): Promise<Response> {
   const url = Deno.env.get("SUPABASE_URL")!;
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const service = serviceKey();
   const auth = req.headers.get("Authorization") ?? "";
 
   // 1) who is calling? must be a signed-in, active admin
@@ -72,5 +91,6 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  if (action === "ping") return json({ ok: true });
   return json({ error: "Unknown action" }, 400);
-});
+}

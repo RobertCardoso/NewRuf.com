@@ -2212,7 +2212,7 @@ function stCloseModal(id) { const m = document.getElementById(id); if (!m.hidden
     btn.disabled = false; btn.textContent = 'Create login';
     let errText = error ? (data && data.error) || error.message : (data && data.error);
     if (error && error.context && typeof error.context.json === 'function') { try { const j = await error.context.json(); errText = j.error || errText; } catch (e) {} }
-    if (errText) { msg.textContent = /Failed to send|404/i.test(errText) ? 'The admin-users function isn’t set up in Supabase yet.' : errText; return; }
+    if (errText) { msg.textContent = /Failed to send|404/i.test(errText) ? 'Can’t reach the admin-users function in Supabase. Check it’s deployed with that exact name and that “Verify JWT” is off.' : errText; return; }
     stCloseModal('stModal');
     alertSoft('Login created for ' + body.email + '. Send them the password: ' + body.password);
     stLoad();
@@ -2230,7 +2230,7 @@ function stCloseModal(id) { const m = document.getElementById(id); if (!m.hidden
     btn.disabled = false; btn.textContent = 'Save password';
     let errText = error ? (data && data.error) || error.message : (data && data.error);
     if (error && error.context && typeof error.context.json === 'function') { try { const j = await error.context.json(); errText = j.error || errText; } catch (e) {} }
-    if (errText) { pm.textContent = /Failed to send|404/i.test(errText) ? 'The admin-users function isn’t set up in Supabase yet.' : errText; return; }
+    if (errText) { pm.textContent = /Failed to send|404/i.test(errText) ? 'Can’t reach the admin-users function in Supabase. Check it’s deployed with that exact name and that “Verify JWT” is off.' : errText; return; }
     stCloseModal('stPwModal');
     alertSoft('New password for ' + stPwFor.email + ': ' + pw);
   });
