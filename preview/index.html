@@ -234,6 +234,8 @@ tr.clickable td:first-child{color:var(--series-1);font-weight:700}
 body.live .nr-note,body.live form .demo,body.live #job-photos .demo{display:none}
 .live-badge{display:none;font-size:11px;font-weight:700;color:#fff;background:var(--color-ok);border-radius:999px;padding:2px 8px;margin-left:6px}
 body.live .live-badge{display:inline-block}
+.live-only{display:none}
+body.live .live-only{display:inline}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2000;background:#2D2A26;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .toast[hidden]{display:none}
 .sup-only{display:none}
@@ -321,7 +323,7 @@ body.live .st-demo{display:none}
       <a href="#canvass" data-tab="canvass">Canvassing</a>
       <a href="#settings" data-tab="settings" class="admin-only sup-hide">Settings</a>
     </nav>
-    <div class="user"><span class="avatar" id="avatar">A</span><span class="uname" id="uname">Admin</span><span class="live-badge">LIVE</span><button class="linkbtn" id="signout" type="button">Sign out</button></div>
+    <div class="user"><span class="avatar" id="avatar">A</span><span class="uname" id="uname">Admin</span><span class="live-badge">LIVE</span><button class="linkbtn live-only" id="myPwBtn" type="button">Password</button><button class="linkbtn" id="signout" type="button">Sign out</button></div>
   </div>
 </header>
 <div class="wrap">
@@ -709,6 +711,18 @@ body.live .st-demo{display:none}
   <div class="cv-sv-bar"><span id="cvSvTitle">Street View</span><button type="button" class="cv-sv-x" id="cvSvClose" aria-label="Close Street View">×</button></div>
   <div class="cv-sv-pano" id="cvSvPano"></div>
   <p class="cv-sv-msg" id="cvSvMsg" hidden></p>
+</div>
+<div class="cv-modal" id="myPwModal" hidden>
+  <form class="nr-card cv-form" id="myPwForm" role="dialog" aria-modal="true" aria-labelledby="myPwTitle">
+    <h2 id="myPwTitle">Change my password</h2>
+    <label class="field">New password<input name="p1" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <label class="field">Type it again<input name="p2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <p class="add-msg" id="myPwMsg" role="alert"></p>
+    <div class="add-actions">
+      <button type="button" class="linkbtn" id="myPwCancel">Cancel</button>
+      <button type="submit" class="primary add-btn">Save password</button>
+    </div>
+  </form>
 </div>
 <div class="lightbox" id="lightbox" hidden>
   <button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button>
@@ -2176,7 +2190,15 @@ function stRender() {
     const aTd = td();
     const sw = document.createElement('input'); sw.type = 'checkbox'; sw.className = 'st-switch'; sw.checked = p.active !== false;
     sw.disabled = !live || p.id === meId; sw.setAttribute('aria-label', 'Active: ' + (p.full_name || p.email));
-    sw.addEventListener('change', () => stSave(p.id, { active: sw.checked }, aTd));
+    sw.addEventListener('change', async () => {
+      sw.disabled = true;
+      const { data, error } = await SB.functions.invoke('admin-users', { body: { action: 'set_active', id: p.id, active: sw.checked } });
+      sw.disabled = false;
+      let errText = error ? (data && data.error) || error.message : (data && data.error);
+      if (error && error.context && typeof error.context.json === 'function') { try { const j = await error.context.json(); errText = j.error || errText; } catch (e) {} }
+      if (errText) { alertSoft('Couldn’t change this login: ' + errText); sw.checked = !sw.checked; return; }
+      p.active = sw.checked; stRender();
+    });
     aTd.append(sw);
     // password
     const pTd = td();
@@ -2233,6 +2255,22 @@ function stCloseModal(id) { const m = document.getElementById(id); if (!m.hidden
     if (errText) { pm.textContent = /Failed to send|404/i.test(errText) ? 'Can’t reach the admin-users function in Supabase. Check it’s deployed with that exact name and that “Verify JWT” is off.' : errText; return; }
     stCloseModal('stPwModal');
     alertSoft('New password for ' + stPwFor.email + ': ' + pw);
+  });
+})();
+
+// ---------- change my own password ----------
+(function () {
+  const f = document.getElementById('myPwForm'), msg = document.getElementById('myPwMsg');
+  document.getElementById('myPwBtn').addEventListener('click', () => { if (!window.LIVE) return; f.reset(); msg.textContent = ''; stOpenModal('myPwModal'); f.p1.focus(); });
+  document.getElementById('myPwCancel').addEventListener('click', () => stCloseModal('myPwModal'));
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); msg.textContent = '';
+    if (f.p1.value !== f.p2.value) { msg.textContent = 'The two passwords don’t match.'; return; }
+    const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Saving…';
+    const { error } = await SB.auth.updateUser({ password: f.p1.value });
+    btn.disabled = false; btn.textContent = 'Save password';
+    if (error) { msg.textContent = /different from the old/i.test(error.message) ? 'Pick a password different from the current one.' : error.message; return; }
+    stCloseModal('myPwModal'); alertSoft('Password changed. Use the new one next time you sign in.');
   });
 })();
 

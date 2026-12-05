@@ -6,11 +6,18 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+// only the New Rüf app may call this from a browser
+const ALLOWED = new Set(["https://app.newruf.com"]);
+let cors: Record<string, string> = {};
+function setCors(req: Request) {
+  const origin = req.headers.get("Origin") ?? "";
+  cors = {
+    "Access-Control-Allow-Origin": ALLOWED.has(origin) ? origin : "https://app.newruf.com",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
@@ -18,6 +25,7 @@ const ROLES = new Set(["admin", "supervisor", "rep"]);
 const clean = (v: unknown, max = 120) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 Deno.serve(async (req) => {
+  setCors(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
   try {
@@ -88,6 +96,19 @@ async function handle(req: Request): Promise<Response> {
     if (password.length < 8) return json({ error: "Password needs at least 8 characters." }, 400);
     const { error } = await admin.auth.admin.updateUserById(id, { password });
     if (error) return json({ error: error.message }, 400);
+    return json({ ok: true });
+  }
+
+  // 4) turn a login on/off (off = can't sign in at all)
+  if (action === "set_active") {
+    const id = clean(body.id, 60);
+    const active = body.active === true;
+    if (!id) return json({ error: "Missing person." }, 400);
+    if (id === who.user.id) return json({ error: "You can't turn off your own login." }, 400);
+    const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
+    if (error) return json({ error: error.message }, 400);
+    const { error: pErr } = await admin.from("profiles").update({ active }).eq("id", id);
+    if (pErr) return json({ error: pErr.message }, 400);
     return json({ ok: true });
   }
 
