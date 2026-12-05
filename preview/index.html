@@ -248,6 +248,12 @@ body.live .live-only{display:inline}
 .st-table .muted{color:var(--color-fg-muted)}
 .st-table tr.off td{opacity:.5}
 .st-switch{width:40px;height:22px;accent-color:var(--series-1)}
+.st-del{background:none;border:0;color:var(--color-fg-muted);cursor:pointer;padding:6px;border-radius:6px;line-height:0}
+.st-del:hover,.st-del:focus-visible{color:#E02424;background:rgba(224,36,36,.1)}
+.st-del-go{font:inherit;font-weight:600;font-size:15px;padding:10px 16px;border-radius:10px;border:0;background:#E02424;color:#fff;cursor:pointer}
+.st-del-go:disabled{opacity:.5;cursor:not-allowed}
+#stDelText{line-height:1.45;margin:0 0 6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .st-saved{color:var(--color-ok);font-size:12px;margin-left:6px}
 body.live .st-demo{display:none}
 .add-btn:disabled{opacity:.45;cursor:not-allowed}
@@ -447,7 +453,7 @@ body.live .st-demo{display:none}
   <section class="nr-card nr-sec">
     <div class="nr-scroll">
       <table class="st-table">
-        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team (supervisor)</th><th>Title</th><th>Phone</th><th>Active</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team (supervisor)</th><th>Title</th><th>Phone</th><th>Active</th><th></th><th><span class="sr-only">Delete</span></th></tr></thead>
         <tbody id="stBody"></tbody>
       </table>
     </div>
@@ -474,6 +480,18 @@ body.live .st-demo{display:none}
         <button type="submit" class="primary add-btn">Create login</button>
       </div>
     </form>
+  </div>
+
+  <div class="cv-modal" id="stDelModal" hidden>
+    <div class="nr-card cv-form" role="alertdialog" aria-modal="true" aria-labelledby="stDelTitle" aria-describedby="stDelText">
+      <h2 id="stDelTitle">Delete this person?</h2>
+      <p id="stDelText"></p>
+      <p class="add-msg" id="stDelMsg" role="alert"></p>
+      <div class="add-actions">
+        <button type="button" class="linkbtn" id="stDelCancel">Cancel</button>
+        <button type="button" class="st-del-go" id="stDelGo">Yes, delete</button>
+      </div>
+    </div>
   </div>
 
   <div class="cv-modal" id="stPwModal" hidden>
@@ -2206,6 +2224,13 @@ function stRender() {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'New password';
       b.addEventListener('click', () => stOpenPw(p)); pTd.append(b);
     }
+    const dTd = td(); dTd.className = 'st-del-cell';
+    if (live && p.id !== meId && p.role !== 'admin') {
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'st-del';
+      del.setAttribute('aria-label', 'Delete ' + (p.full_name || p.email)); del.title = 'Delete';
+      del.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm4 2v8h2v-8h-2Zm4 0v8h2v-8h-2Z"/></svg>';
+      del.addEventListener('click', () => stOpenDel(p)); dTd.append(del);
+    }
   });
   document.getElementById('stAddBtn').disabled = !live;
 }
@@ -2255,6 +2280,46 @@ function stCloseModal(id) { const m = document.getElementById(id); if (!m.hidden
     if (errText) { pm.textContent = /Failed to send|404/i.test(errText) ? 'Can’t reach the admin-users function in Supabase. Check it’s deployed with that exact name and that “Verify JWT” is off.' : errText; return; }
     stCloseModal('stPwModal');
     alertSoft('New password for ' + stPwFor.email + ': ' + pw);
+  });
+})();
+
+// ---------- delete a person ----------
+(function () {
+  const text = document.getElementById('stDelText'), msg = document.getElementById('stDelMsg'), go = document.getElementById('stDelGo');
+  let target = null;
+  window.stOpenDel = async (p) => {
+    target = p; msg.textContent = ''; go.disabled = true; go.hidden = false; go.textContent = 'Yes, delete';
+    const name = p.full_name || p.email;
+    document.getElementById('stDelTitle').textContent = 'Delete ' + name + '?';
+    text.textContent = 'Checking…';
+    stOpenModal('stDelModal');
+    const [jobs, doors] = await Promise.all([
+      SB.from('jobs').select('id', { count: 'exact', head: true }).eq('rep_id', p.id),
+      SB.from('knocks').select('id', { count: 'exact', head: true }).eq('rep_id', p.id),
+    ]);
+    if (target !== p) return;
+    if (jobs.error || doors.error) { text.textContent = 'Couldn’t check this person’s data. Try again.'; return; }
+    if (jobs.count > 0) {
+      text.textContent = name + ' still has ' + jobs.count + ' job' + (jobs.count === 1 ? '' : 's') + ', so they can’t be deleted without losing sales history. Turn their login off instead (the Active switch): they won’t be able to sign in, and the jobs stay in the reports.';
+      go.hidden = true; return;
+    }
+    const team = p.role === 'supervisor' ? stPeople.filter((r) => r.supervisor_id === p.id).length : 0;
+    let t = 'This permanently deletes ' + name + '’s login (' + p.email + ')';
+    t += doors.count ? ' and the ' + doors.count + ' door' + (doors.count === 1 ? '' : 's') + ' they logged.' : '.';
+    if (team) t += ' The ' + team + ' rep' + (team === 1 ? '' : 's') + ' on their team will move to “No team”.';
+    t += ' This can’t be undone.';
+    text.textContent = t; go.disabled = false;
+  };
+  document.getElementById('stDelCancel').addEventListener('click', () => { target = null; stCloseModal('stDelModal'); });
+  go.addEventListener('click', async () => {
+    if (!target) return;
+    go.disabled = true; go.textContent = 'Deleting…'; msg.textContent = '';
+    const { data, error } = await SB.functions.invoke('admin-users', { body: { action: 'delete', id: target.id } });
+    let errText = error ? (data && data.error) || error.message : (data && data.error);
+    if (error && error.context && typeof error.context.json === 'function') { try { const j = await error.context.json(); errText = j.error || errText; } catch (e) {} }
+    if (errText) { msg.textContent = errText; go.textContent = 'Yes, delete'; go.disabled = false; return; }
+    const name = target.full_name || target.email; target = null;
+    stCloseModal('stDelModal'); alertSoft(name + ' was deleted.'); stLoad();
   });
 })();
 

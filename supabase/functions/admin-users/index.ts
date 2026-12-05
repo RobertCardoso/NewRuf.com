@@ -116,6 +116,23 @@ async function handle(req: Request): Promise<Response> {
     return json({ ok: true });
   }
 
+  // 5) delete a supervisor or rep for good
+  if (action === "delete") {
+    const id = clean(body.id, 60);
+    if (!id) return json({ error: "Missing person." }, 400);
+    if (id === who.user.id) return json({ error: "You can't delete your own login." }, 400);
+    const { data: target, error: tErr } = await asCaller.from("profiles").select("role, full_name").eq("id", id).maybeSingle();
+    if (tErr) return json({ error: tErr.message }, 400);
+    if (!target) return json({ error: "This person no longer exists." }, 404);
+    if (target.role === "admin") return json({ error: "Admins can't be deleted here. Change their role first." }, 400);
+    const { count, error: cErr } = await asCaller.from("jobs").select("id", { count: "exact", head: true }).eq("rep_id", id);
+    if (cErr) return json({ error: cErr.message }, 400);
+    if ((count ?? 0) > 0) return json({ error: `${target.full_name || "This person"} still has ${count} job${count === 1 ? "" : "s"}. Turn the login off instead, so the sales history stays.` }, 409);
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) return json({ error: error.message }, 400);
+    return json({ ok: true });
+  }
+
   if (action === "ping") return json({ ok: true });
   return json({ error: "Unknown action" }, 400);
 }
