@@ -36,13 +36,13 @@ Deno.serve(async (req) => {
 });
 
 function serviceKey(): string {
-  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (legacy) return legacy;
   try {
     const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
     const first = keys.default ?? Object.values(keys)[0];
-    if (typeof first === "string") return first;
+    if (typeof first === "string" && first) return first;
   } catch { /* ignore */ }
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
   throw new Error("missing service key in function environment");
 }
 
@@ -51,12 +51,16 @@ async function handle(req: Request): Promise<Response> {
   const service = serviceKey();
   const auth = req.headers.get("Authorization") ?? "";
 
-  // 1) who is calling? must be a signed-in, active admin
+  // 1) who is calling? must be a signed-in, active admin.
+  //    Profile reads/writes use the caller's own login, so the database rules still apply to them.
+  const publicKey = req.headers.get("apikey") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  const asCaller = createClient(url, publicKey, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   const admin = createClient(url, service, { auth: { persistSession: false } });
   const token = auth.replace(/^Bearer\s+/i, "");
-  const { data: who } = await admin.auth.getUser(token);
+  const { data: who } = await asCaller.auth.getUser(token);
   if (!who?.user) return json({ error: "Please sign in again." }, 401);
-  const { data: me } = await admin.from("profiles").select("role, active").eq("id", who.user.id).maybeSingle();
+  const { data: me, error: meErr } = await asCaller.from("profiles").select("role, active").eq("id", who.user.id).maybeSingle();
+  if (meErr) return json({ error: "Couldn't check your role: " + meErr.message }, 500);
   if (!me || me.role !== "admin" || me.active === false) return json({ error: "Only admins can do this." }, 403);
 
   let body: Record<string, unknown>;
@@ -79,7 +83,7 @@ async function handle(req: Request): Promise<Response> {
     if (error) return json({ error: /already/i.test(error.message) ? "There is already a login with this email." : error.message }, 400);
 
     const supervisor_id = role === "rep" && clean(body.supervisor_id, 60) ? clean(body.supervisor_id, 60) : null;
-    const { error: pErr } = await admin.from("profiles").upsert({
+    const { error: pErr } = await asCaller.from("profiles").upsert({
       id: created.user.id, email, full_name, role,
       title: clean(body.title) || (role === "supervisor" ? "Sales Supervisor" : role === "admin" ? "Admin" : "Sales Rep"),
       phone: clean(body.phone, 30) || null, supervisor_id, active: true,
@@ -107,7 +111,7 @@ async function handle(req: Request): Promise<Response> {
     if (id === who.user.id) return json({ error: "You can't turn off your own login." }, 400);
     const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
     if (error) return json({ error: error.message }, 400);
-    const { error: pErr } = await admin.from("profiles").update({ active }).eq("id", id);
+    const { error: pErr } = await asCaller.from("profiles").update({ active }).eq("id", id);
     if (pErr) return json({ error: pErr.message }, 400);
     return json({ ok: true });
   }
